@@ -10,11 +10,6 @@ const csv = z
       .filter((s) => s.length > 0),
   );
 
-const bool = z
-  .enum(['true', 'false'])
-  .default('false')
-  .transform((v) => v === 'true');
-
 const schema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   DISCORD_TOKEN: z.string().min(1),
