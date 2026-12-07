@@ -19,9 +19,30 @@ const rule = <P extends z.ZodRawShape>(params: P) =>
     params: z.object(params).prefault({} as never),
   });
 
+export const CUSTOM_RULE_SANCTION_TYPES = ['WARN', 'TIMEOUT', 'KICK', 'SOFTBAN', 'BAN'] as const;
+export const CUSTOM_RULE_ACTIONS = ['alert', 'openCase'] as const;
+
+/**
+ * Règle personnalisée (constructeur) : « quand un membre reçoit une sanction parmi [types] et en cumule au moins N
+ * sur M jours, alors [alerter | ouvrir un dossier] ». Comme les règles intégrées : jamais de sanction automatique,
+ * simulation par défaut.
+ */
+export const customRuleSchema = z.object({
+  id: z.string().regex(/^[a-z0-9]{6,24}$/),
+  name: z.string().trim().min(1).max(60),
+  enabled: z.boolean().default(false),
+  simulate: z.boolean().default(true),
+  sanctionTypes: z.array(z.enum(CUSTOM_RULE_SANCTION_TYPES)).min(1).max(5),
+  minCount: z.number().int().min(1).max(50).default(2),
+  windowDays: z.number().int().min(1).max(365).default(30),
+  action: z.enum(CUSTOM_RULE_ACTIONS).default('alert'),
+});
+export type CustomRule = z.infer<typeof customRuleSchema>;
+
 export const automationsConfigSchema = z.object({
   enabled: z.boolean().default(true),
   alertChannelId: z.string().regex(/^\d{5,25}$/).nullable().default(null),
+  custom: z.array(customRuleSchema).max(20).default([]).refine((rules) => new Set(rules.map((r) => r.id)).size === rules.length, 'Identifiants de règle en double.'),
   rules: z
     .object({
       sanctionThresholdAlert: rule({ threshold: z.number().int().min(2).max(50).default(3), windowDays: z.number().int().min(1).max(365).default(30) }).prefault({}),

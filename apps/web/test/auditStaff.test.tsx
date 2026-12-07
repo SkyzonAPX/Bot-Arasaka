@@ -9,7 +9,7 @@ import { visibleNav } from '../src/lib/nav';
 vi.mock('../src/lib/api', () => ({ apiFetch: vi.fn().mockResolvedValue({ items: [] }) }));
 
 const rule = { enabled: false, simulate: true, params: {} };
-const config: AutomationsConfigDto = { enabled: true, alertChannelId: null, rules: { spamAlert: { ...rule, params: { messages: 15, windowSeconds: 10 } }, firstSanctionCase: rule } };
+const config: AutomationsConfigDto = { enabled: true, alertChannelId: null, rules: { spamAlert: { ...rule, params: { messages: 15, windowSeconds: 10 } }, firstSanctionCase: rule }, custom: [] };
 
 describe('navigation', () => {
   it('masque Audit et Staff sans permission', () => {
@@ -41,6 +41,17 @@ describe('AutomationsSection', () => {
     await user.click(screen.getByLabelText('Activer Alerte rafale de messages'));
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
     expect(onSave.mock.calls[0]![0].rules.spamAlert).toMatchObject({ enabled: true, simulate: true });
+  });
+  it('le constructeur ajoute une règle personnalisée en simulation et l’envoie', async () => {
+    const onSave = vi.fn<(b: AutomationsConfigDto) => Promise<void>>().mockResolvedValue(undefined);
+    render(<AutomationsSection config={config} channels={[]} canWrite busy={false} onSave={onSave} />);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: /Ajouter une règle/ }));
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    const saved = onSave.mock.calls[0]![0].custom;
+    expect(saved).toHaveLength(1);
+    expect(saved[0]).toMatchObject({ enabled: false, simulate: true, sanctionTypes: ['WARN'], action: 'alert' });
+    expect(saved[0]!.id).toMatch(/^[a-z0-9]{6,24}$/);
   });
   it('est en lecture seule sans permission', () => {
     render(<AutomationsSection config={config} channels={[]} canWrite={false} busy={false} onSave={vi.fn()} />);

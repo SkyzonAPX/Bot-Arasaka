@@ -103,3 +103,49 @@ describe('automatisations', () => {
     await expect(updateConfig(ctx, admin, 'automations', { enabled: false })).rejects.toThrow(ForbiddenError);
   });
 });
+
+describe('règles personnalisées', () => {
+  const custom = (over: Record<string, unknown> = {}) => ({ id: 'abc123', name: 'Trois avertissements', enabled: true, simulate: false, sanctionTypes: ['WARN'], minCount: 3, windowDays: 30, action: 'alert', ...over });
+  const save = (ctx: ServiceContext, rules: unknown[]) => updateConfig(ctx, admin, 'automations', { alertChannelId: CH, custom: rules });
+
+  it('désactivée par défaut : la liste est vide', async () => {
+    const { ctx } = makeCtx();
+    expect((await loadModuleConfig(ctx, 'automations')).custom).toEqual([]);
+  });
+  it('alerte une seule fois quand le seuil est atteint, avec la clé custom:<id>', async () => {
+    const { ctx, gw } = makeCtx();
+    await save(ctx, [custom()]);
+    await warn(ctx); await warn(ctx);
+    expect(gw.callsTo('sendMessage')).toHaveLength(0);
+    await warn(ctx); await warn(ctx);
+    expect(gw.callsTo('sendMessage')).toHaveLength(1);
+    expect(await db.prisma.automationEvent.findMany({ select: { ruleId: true, outcome: true } })).toEqual([{ ruleId: 'custom:abc123', outcome: 'executed' }]);
+  });
+  it('simulation : journalise sans alerter', async () => {
+    const { ctx, gw } = makeCtx();
+    await save(ctx, [custom({ simulate: true, minCount: 1 })]);
+    await warn(ctx);
+    expect(gw.callsTo('sendMessage')).toHaveLength(0);
+    expect((await db.prisma.automationEvent.findFirstOrThrow()).outcome).toBe('simulated');
+  });
+  it('ne réagit qu’aux types choisis et ignore une règle désactivée', async () => {
+    const { ctx } = makeCtx();
+    await save(ctx, [custom({ sanctionTypes: ['BAN'], minCount: 1 }), custom({ id: 'def456', enabled: false, minCount: 1 })]);
+    await warn(ctx);
+    expect(await db.prisma.automationEvent.count()).toBe(0);
+  });
+  it('action « dossier » : ouvre un dossier rattaché à la sanction', async () => {
+    const { ctx } = makeCtx();
+    await save(ctx, [custom({ action: 'openCase', minCount: 1 })]);
+    await warn(ctx);
+    const s = await db.prisma.sanction.findFirstOrThrow();
+    expect(s.caseId).not.toBeNull();
+    expect((await db.prisma.modCase.findFirstOrThrow()).openedBy).toBe('system');
+  });
+  it('refuse des identifiants en double et des types invalides', async () => {
+    const { ctx } = makeCtx();
+    await expect(save(ctx, [custom(), custom()])).rejects.toThrow();
+    await expect(save(ctx, [custom({ sanctionTypes: ['PURGE'] })])).rejects.toThrow();
+    await expect(save(ctx, [custom({ sanctionTypes: [] })])).rejects.toThrow();
+  });
+});
