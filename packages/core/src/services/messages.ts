@@ -7,7 +7,8 @@ import { audit, requirePermission } from './audit';
 import { loadModuleConfig } from './config';
 import { cancelScheduled, schedule, type JobRegistry } from './scheduler';
 
-export const EMBED_LIMITS = { title: 256, description: 4096, fields: 25, fieldName: 256, fieldValue: 1024, footer: 2048, author: 256, total: 6000, content: 2000 } as const;
+import { EMBED_LIMITS } from '@arasaka/shared';
+export { EMBED_LIMITS };
 
 // ---------- validation ----------
 
