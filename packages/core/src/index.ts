@@ -21,3 +21,5 @@ export * from './services/sanctions';
 export * from './services/cases';
 export * from './services/moderationConfig';
 export * from './services/moderation';
+export * from './services/members';
+export * from './services/bulk';

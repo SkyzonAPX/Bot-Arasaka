@@ -246,3 +246,19 @@ model MemberSnapshot {
 
   @@index([guildId, at])
 }
+
+/// Jeton à usage unique qui lie une action groupée prévisualisée à son exécution.
+model BulkToken {
+  /// Hash SHA-256 du jeton remis à l'acteur.
+  id        String    @id
+  guildId   String
+  actorId   String
+  action    String
+  targetIds String[]
+  params    Json      @default("{}")
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([expiresAt])
+}
