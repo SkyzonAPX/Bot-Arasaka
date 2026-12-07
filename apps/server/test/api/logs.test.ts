@@ -77,3 +77,21 @@ describe('routes automodération', () => {
     expect(evil.statusCode).toBe(400);
   });
 });
+
+describe('routes sécurité', () => {
+  it('un Modérateur reçoit 403 sur le verrouillage d’urgence et le niveau', async () => {
+    const headers = await session('dmod');
+    expect((await h.app.inject({ method: 'POST', url: '/api/v1/security/lockdown', headers, payload: {} })).statusCode).toBe(403);
+    expect((await h.app.inject({ method: 'POST', url: '/api/v1/security/level', headers, payload: { level: 'enhanced' } })).statusCode).toBe(403);
+  });
+
+  it('un Administrateur peut changer le niveau, puis verrouiller et lever', async () => {
+    const headers = await session('dadmin');
+    expect((await h.app.inject({ method: 'POST', url: '/api/v1/security/level', headers, payload: { level: 'enhanced' } })).statusCode).toBe(200);
+    expect((await h.app.inject({ method: 'POST', url: '/api/v1/security/level', headers, payload: { level: 'inconnu' } })).statusCode).toBe(400);
+    expect((await h.app.inject({ method: 'POST', url: '/api/v1/security/lockdown', headers, payload: {} })).statusCode).toBe(200);
+    const state = await h.app.inject({ method: 'GET', url: '/api/v1/security', headers });
+    expect(state.json<{ level: string }>().level).toBe('lockdown');
+    expect((await h.app.inject({ method: 'POST', url: '/api/v1/security/lockdown/lift', headers, payload: {} })).statusCode).toBe(200);
+  });
+});

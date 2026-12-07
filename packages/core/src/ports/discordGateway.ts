@@ -98,6 +98,9 @@ export interface DiscordGateway {
   purgeMessages(channelId: string, count: number, options?: { userId?: string }): Promise<number>;
   /** Supprime un message ; `false` s'il n'existe déjà plus (jamais d'exception pour ce cas). */
   deleteMessage(channelId: string, messageId: string, reason?: string): Promise<boolean>;
+  /** État de la permission « envoyer des messages » de @everyone sur ce salon (pour une restauration exacte). */
+  getChannelSendState(channelId: string): Promise<'allow' | 'deny' | 'neutral'>;
+  setChannelSendState(channelId: string, state: 'allow' | 'deny' | 'neutral', reason?: string): Promise<void>;
   setChannelLock(channelId: string, locked: boolean, reason?: string): Promise<void>;
   setSlowmode(channelId: string, seconds: number, reason?: string): Promise<void>;
 

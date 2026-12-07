@@ -104,6 +104,40 @@ export const rolesConfigSchema = z.object({
 });
 export type RolesConfig = z.infer<typeof rolesConfigSchema>;
 
+// ---------- sécurité / anti-raid ----------
+
+const burst = (count: number, windowSec: number) =>
+  z.object({ count: z.number().int().min(2).max(500).default(count), windowSec: z.number().int().min(5).max(3600).default(windowSec) });
+
+export const securityConfigSchema = z.object({
+  enabled: z.boolean().default(false),
+  /** Salon recevant les alertes (sans salon : tableau de bord et journal seulement). */
+  alertChannelId: snowflake.nullable().default(null),
+  alertCooldownSec: z.number().int().min(10).max(86_400).default(300),
+  joinBurst: burst(10, 30).default({ count: 10, windowSec: 30 }),
+  leaveBurst: burst(10, 60).default({ count: 10, windowSec: 60 }),
+  channelCreateBurst: burst(4, 60).default({ count: 4, windowSec: 60 }),
+  roleCreateBurst: burst(4, 60).default({ count: 4, windowSec: 60 }),
+  mentionWave: z.object({ minMentions: z.number().int().min(3).max(200).default(15) }).default({ minMentions: 15 }),
+  newAccountMinAgeDays: z.number().int().min(1).max(365).default(3),
+  /**
+   * Actions automatiques : désactivées par défaut (alerte seulement).
+   * Elles ne s'appliquent jamais au staff ni aux membres de rang protégé.
+   */
+  autoActions: z
+    .object({
+      joinBurstAction: z.enum(['none', 'kick', 'ban']).default('none'),
+      newAccountAction: z.enum(['none', 'kick']).default('none'),
+    })
+    .default({ joinBurstAction: 'none', newAccountAction: 'none' }),
+  /** Salons épargnés par le verrouillage d'urgence (ex. règlement, support). */
+  lockdownExemptChannelIds: z.array(snowflake).max(100).default([]),
+});
+export type SecurityConfig = z.infer<typeof securityConfigSchema>;
+
+export const PROTECTION_LEVELS = ['normal', 'enhanced', 'lockdown'] as const;
+export type ProtectionLevel = (typeof PROTECTION_LEVELS)[number];
+
 /** Modules configurables. Chaque tâche ajoute son schéma ici. */
 export const MODULE_SCHEMAS = {
   moderation: moderationConfigSchema,
@@ -111,6 +145,7 @@ export const MODULE_SCHEMAS = {
   bot: botConfigSchema,
   roles: rolesConfigSchema,
   automod: automodConfigSchema,
+  security: securityConfigSchema,
 } as const;
 export type ModuleName = keyof typeof MODULE_SCHEMAS;
 export const MODULE_NAMES = Object.keys(MODULE_SCHEMAS) as ModuleName[];

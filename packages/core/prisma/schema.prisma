@@ -320,3 +320,26 @@ model AutomodHit {
   @@index([guildId, createdAt])
   @@index([guildId, userId])
 }
+
+model SecurityEvent {
+  id        String   @id @default(cuid())
+  guildId   String
+  kind      String
+  level     String
+  summary   String
+  data      Json     @default("{}")
+  alerted   Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  @@index([guildId, createdAt])
+  @@index([guildId, kind, createdAt])
+}
+
+model ProtectionState {
+  guildId   String   @id
+  level     String   @default("normal")
+  /// État mémorisé lors d'un verrouillage d'urgence, pour une restauration exacte.
+  lockdown  Json?
+  updatedBy String?
+  updatedAt DateTime @updatedAt
+}

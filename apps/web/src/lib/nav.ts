@@ -34,7 +34,7 @@ export const NAV: NavItem[] = [
   { href: '/roles', label: 'Rôles', icon: UserCog, permission: 'role.manage', ready: true },
   { href: '/channels', label: 'Salons', icon: Hash, permission: 'channel.manage', ready: true },
   { href: '/automod', label: 'Automodération', icon: Bot, permission: 'automod.read', ready: true },
-  { href: '/security', label: 'Anti-raid et sécurité', icon: ShieldCheck, permission: 'security.read', ready: false },
+  { href: '/security', label: 'Anti-raid et sécurité', icon: ShieldCheck, permission: 'security.read', ready: true },
   { href: '/logs', label: 'Logs et historique', icon: FileClock, permission: 'log.read', ready: true },
   { href: '/tickets', label: 'Tickets et support', icon: LifeBuoy, permission: 'ticket.read', ready: false },
   { href: '/messages', label: 'Messages', icon: MessageSquareText, permission: 'messages.manage', ready: false },

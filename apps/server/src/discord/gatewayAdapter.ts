@@ -242,6 +242,24 @@ export class DiscordJsGateway implements DiscordGateway {
     }
   }
 
+  async getChannelSendState(channelId: string): Promise<'allow' | 'deny' | 'neutral'> {
+    const channel = await call(() => this.client.channels.fetch(channelId));
+    if (!channel || !('permissionOverwrites' in channel)) throw new DiscordFailureError('Salon introuvable.');
+    const g = await this.guild();
+    const overwrite = channel.permissionOverwrites.cache.get(g.roles.everyone.id);
+    if (overwrite?.deny.has('SendMessages')) return 'deny';
+    if (overwrite?.allow.has('SendMessages')) return 'allow';
+    return 'neutral';
+  }
+
+  async setChannelSendState(channelId: string, state: 'allow' | 'deny' | 'neutral', reason?: string): Promise<void> {
+    const channel = await call(() => this.client.channels.fetch(channelId));
+    if (!channel || !('permissionOverwrites' in channel)) throw new DiscordFailureError('Salon introuvable.');
+    const g = await this.guild();
+    const value = state === 'allow' ? true : state === 'deny' ? false : null;
+    await call(() => channel.permissionOverwrites.edit(g.roles.everyone, { SendMessages: value }, { reason }));
+  }
+
   async setChannelLock(channelId: string, locked: boolean, reason?: string): Promise<void> {
     const channel = await call(() => this.client.channels.fetch(channelId));
     if (!channel || !('permissionOverwrites' in channel)) throw new DiscordFailureError('Salon introuvable.');
