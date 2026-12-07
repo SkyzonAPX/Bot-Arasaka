@@ -82,6 +82,12 @@ export const loggingConfigSchema = z.object({
   retentionDays: z.number().int().min(1).max(3650).default(180),
   /** Durée de conservation du contenu des messages archivés (jours). */
   messageRetentionDays: z.number().int().min(1).max(365).default(30),
+  /** Événements d'activité (messages, vocal, rôles, pseudonymes, arrivées) : jours. */
+  activityRetentionDays: z.number().int().min(7).max(3650).default(90),
+  /** Agrégats horaires de messages : jours. */
+  aggregateRetentionDays: z.number().int().min(30).max(3650).default(730),
+  /** Journal d'audit administratif et événements d'automatisation : jours. */
+  auditRetentionDays: z.number().int().min(90).max(3650).default(730),
 });
 export type LoggingConfig = z.infer<typeof loggingConfigSchema>;
 export const defaultLoggingConfig: LoggingConfig = loggingConfigSchema.parse({});

@@ -18,6 +18,9 @@ export function hashUserId(guildId: string, userId: string): string {
 export interface PurgeResult {
   messages: number;
   logs: number;
+  activity: number;
+  aggregates: number;
+  audit: number;
 }
 
 /** Purge quotidienne : messages archivés, journaux et données techniques périmées. */
@@ -41,7 +44,41 @@ export async function purgeExpired(ctx: ServiceContext): Promise<PurgeResult> {
     ctx.prisma.poll.deleteMany({ where: { guildId: ctx.guildId, status: 'closed', closedAt: { lt: logCutoff } } }),
     ctx.prisma.session.deleteMany({ where: { expiresAt: { lt: new Date(now - DAY_MS) } } }),
   ]);
-  return { messages: messages.count, logs: logs.count };
+  // Tables append-only : la purge passe par la session de maintenance.
+  const activityCutoff = new Date(now - cfg.activityRetentionDays * DAY_MS);
+  const aggregateCutoff = new Date(now - cfg.aggregateRetentionDays * DAY_MS);
+  const auditCutoff = new Date(now - cfg.auditRetentionDays * DAY_MS);
+  const g = ctx.guildId;
+  const counts = await withMaintenance(ctx.prisma, async (tx) => {
+    const act =
+      (await tx.messageEvent.deleteMany({ where: { guildId: g, at: { lt: activityCutoff } } })).count +
+      (await tx.voiceEvent.deleteMany({ where: { guildId: g, at: { lt: activityCutoff } } })).count +
+      (await tx.voiceSession.deleteMany({ where: { guildId: g, endedAt: { lt: activityCutoff } } })).count +
+      (await tx.activityEvent.deleteMany({ where: { guildId: g, at: { lt: activityCutoff } } })).count +
+      (await tx.roleChange.deleteMany({ where: { guildId: g, at: { lt: activityCutoff } } })).count +
+      (await tx.nicknameChange.deleteMany({ where: { guildId: g, at: { lt: activityCutoff } } })).count;
+    const agg = (await tx.messageHourly.deleteMany({ where: { guildId: g, hour: { lt: aggregateCutoff } } })).count;
+    const aud =
+      (await tx.auditLog.deleteMany({ where: { guildId: g, createdAt: { lt: auditCutoff } } })).count +
+      (await tx.automationEvent.deleteMany({ where: { guildId: g, at: { lt: auditCutoff } } })).count;
+    return { act, agg, aud };
+  });
+  return { messages: messages.count, logs: logs.count, activity: counts.act, aggregates: counts.agg, audit: counts.aud };
+}
+
+/** Export JSONL des entrées d'audit qui seraient purgées : à conserver avant la purge si besoin d'archives. */
+export async function exportExpiredAudit(ctx: ServiceContext, actor: Actor): Promise<{ filename: string; contentType: string; body: string; count: number }> {
+  await requirePermission(ctx, actor, 'audit.export');
+  const cfg = await loadModuleConfig(ctx, 'logging');
+  const cutoff = new Date(ctx.now().getTime() - cfg.auditRetentionDays * DAY_MS);
+  const rows = await ctx.prisma.auditLog.findMany({ where: { guildId: ctx.guildId, createdAt: { lt: cutoff } }, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }], take: 50_000 });
+  await audit(ctx, { actor, action: 'audit.export', meta: { kind: 'expired', rows: rows.length, cutoff: cutoff.toISOString() } });
+  return {
+    filename: `audit-expire-${ctx.now().toISOString().slice(0, 10)}.jsonl`,
+    contentType: 'application/x-ndjson',
+    body: rows.map((r) => JSON.stringify(r)).join('\n') + (rows.length ? '\n' : ''),
+    count: rows.length,
+  };
 }
 
 /**
@@ -69,10 +106,19 @@ export async function eraseMemberData(ctx: ServiceContext, actor: Actor, userId:
 
   await withMaintenance(ctx.prisma, async (tx) => {
     await Promise.all([
+      tx.messageEvent.updateMany({ where: { guildId: g, userId }, data: { userId: ref } }),
+      tx.voiceEvent.updateMany({ where: { guildId: g, userId }, data: { userId: ref } }),
+      tx.voiceSession.updateMany({ where: { guildId: g, userId }, data: { userId: ref } }),
+      tx.activityEvent.updateMany({ where: { guildId: g, userId }, data: { userId: ref, data: Prisma.DbNull } }),
+      tx.roleChange.updateMany({ where: { guildId: g, userId }, data: { userId: ref } }),
+      tx.nicknameChange.updateMany({ where: { guildId: g, userId }, data: { userId: ref, oldNick: null, newNick: null } }),
+      tx.automationEvent.updateMany({ where: { guildId: g, userId }, data: { userId: ref, detail: Prisma.DbNull } }),
+      tx.memberTag.deleteMany({ where: { guildId: g, userId } }),
+      tx.messageHourly.deleteMany({ where: { guildId: g, userId } }),
     tx.memberProfile.upsert({
       where: { guildId_userId: { guildId: g, userId } },
       create: { guildId: g, userId, username: ERASED, roleIds: [], erasedAt: ctx.now() },
-      update: { username: ERASED, displayName: null, avatar: null, banner: null, roleIds: [], erasedAt: ctx.now() },
+      update: { username: ERASED, displayName: null, avatar: null, banner: null, roleIds: [], category: null, trustLevel: 0, watchStatus: 'none', messageCount: 0, lastActivityAt: null, erasedAt: ctx.now() },
     }),
     tx.messageLog.updateMany({ where: { guildId: g, authorId: userId }, data: { authorId: ref, content: `[${ERASED}]`, edits: [] } }),
     tx.staffNote.deleteMany({ where: { guildId: g, targetId: userId } }),
@@ -80,7 +126,7 @@ export async function eraseMemberData(ctx: ServiceContext, actor: Actor, userId:
     tx.modCase.updateMany({ where: { guildId: g, targetId: userId }, data: { targetId: ref } }),
     tx.logEntry.updateMany({ where: { guildId: g, targetId: userId }, data: { targetId: ref, summary: `[${ERASED}]`, data: {} } }),
     tx.logEntry.updateMany({ where: { guildId: g, actorId: userId }, data: { actorId: ref, summary: `[${ERASED}]`, data: {} } }),
-    tx.auditLog.updateMany({ where: { guildId: g, targetId: userId }, data: { targetId: ref, before: Prisma.DbNull, after: Prisma.DbNull, meta: Prisma.DbNull } }),
+    tx.auditLog.updateMany({ where: { guildId: g, targetId: userId }, data: { targetId: ref, before: Prisma.DbNull, after: Prisma.DbNull, meta: Prisma.DbNull, oldValue: Prisma.DbNull, newValue: Prisma.DbNull, reason: null } }),
     tx.automodHit.updateMany({ where: { guildId: g, userId }, data: { userId: ref } }),
     tx.pollVote.deleteMany({ where: { userId, poll: { guildId: g } } }),
     tx.ticketParticipant.deleteMany({ where: { userId, ticket: { guildId: g } } }),

@@ -102,3 +102,58 @@ describe('correctifs de revue', () => {
     expect(JSON.stringify(row)).not.toContain(U);
   });
 });
+
+describe('rétention et effacement de l’activité', () => {
+  const g = 'g1';
+  it('purge les événements au-delà de 90 jours, conserve ceux de 89', async () => {
+    await db.prisma.messageEvent.createMany({ data: [
+      { guildId: g, userId: U, channelId: 'c', messageId: 'old', kind: 'create', at: daysAgo(91) },
+      { guildId: g, userId: U, channelId: 'c', messageId: 'new', kind: 'create', at: daysAgo(89) },
+    ] });
+    await db.prisma.voiceEvent.create({ data: { guildId: g, userId: U, kind: 'join', at: daysAgo(91) } });
+    await db.prisma.activityEvent.create({ data: { guildId: g, userId: U, type: 'member.join', at: daysAgo(100) } });
+    const res = await retention.purgeExpired(makeCtx());
+    expect(res.activity).toBe(3);
+    expect((await db.prisma.messageEvent.findMany()).map((m) => m.messageId)).toEqual(['new']);
+  });
+  it('garde les agrégats plus longtemps (730 jours)', async () => {
+    const h = (d: number, ch: string) => ({ guildId: g, userId: U, channelId: ch, hour: daysAgo(d), count: 1 });
+    await db.prisma.messageHourly.createMany({ data: [h(200, 'a'), h(731, 'b')] });
+    const res = await retention.purgeExpired(makeCtx());
+    expect(res.aggregates).toBe(1);
+    expect((await db.prisma.messageHourly.findMany()).map((r) => r.channelId)).toEqual(['a']);
+  });
+  it('purge l’audit de 731 jours et exporte exactement les entrées expirées en JSONL', async () => {
+    const mk = (action: string, createdAt: Date) => db.prisma.auditLog.create({ data: { guildId: g, actorId: 'admin', source: 'dashboard', action, createdAt } });
+    await mk('expired', daysAgo(731)); await mk('kept', daysAgo(729));
+    const out = await retention.exportExpiredAudit(makeCtx(), admin);
+    expect(out.count).toBe(1);
+    expect(out.body.trim().split('\n').map((l) => (JSON.parse(l) as { action: string }).action)).toEqual(['expired']);
+    await expect(retention.exportExpiredAudit(makeCtx(['member.view']), admin)).rejects.toBeInstanceOf(ForbiddenError);
+    const res = await retention.purgeExpired(makeCtx());
+    expect(res.audit).toBe(1);
+    expect((await db.prisma.auditLog.findMany({ where: { action: { in: ['expired', 'kept'] } } })).map((a) => a.action)).toEqual(['kept']);
+  });
+  it('l’effacement ne laisse aucun identifiant d’origine dans les nouvelles tables', async () => {
+    await db.prisma.memberProfile.create({ data: { guildId: g, userId: U, username: 'Alice', roleIds: [], category: 'VIP', messageCount: 9 } });
+    await db.prisma.messageEvent.create({ data: { guildId: g, userId: U, channelId: 'c', messageId: 'm1', kind: 'create', at: daysAgo(1) } });
+    await db.prisma.voiceEvent.create({ data: { guildId: g, userId: U, kind: 'join', at: daysAgo(1) } });
+    await db.prisma.voiceSession.create({ data: { guildId: g, userId: U, channelId: 'v', startedAt: daysAgo(1), endedAt: daysAgo(1), durationSec: 5 } });
+    await db.prisma.activityEvent.create({ data: { guildId: g, userId: U, type: 'member.join', at: daysAgo(1) } });
+    await db.prisma.roleChange.create({ data: { guildId: g, userId: U, roleId: 'r', kind: 'add', at: daysAgo(1) } });
+    await db.prisma.nicknameChange.create({ data: { guildId: g, userId: U, oldNick: 'Alice', newNick: 'Al', at: daysAgo(1) } });
+    await db.prisma.automationEvent.create({ data: { guildId: g, userId: U, ruleId: 'spamAlert', outcome: 'simulated', at: daysAgo(1) } });
+    await db.prisma.memberTag.create({ data: { guildId: g, userId: U, tag: 'x', createdBy: 'admin' } });
+    await db.prisma.messageHourly.create({ data: { guildId: g, userId: U, channelId: 'c', hour: daysAgo(1), count: 3 } });
+    await retention.eraseMemberData(makeCtx(), admin, U);
+    const dump = JSON.stringify([
+      await db.prisma.messageEvent.findMany(), await db.prisma.voiceEvent.findMany(), await db.prisma.voiceSession.findMany(),
+      await db.prisma.activityEvent.findMany(), await db.prisma.roleChange.findMany(), await db.prisma.nicknameChange.findMany(),
+      await db.prisma.automationEvent.findMany(), await db.prisma.memberTag.findMany(), await db.prisma.messageHourly.findMany(),
+    ]);
+    expect(dump).not.toContain(U);
+    expect(dump).not.toContain('Alice');
+    expect(await db.prisma.messageEvent.findFirstOrThrow()).toMatchObject({ messageId: 'm1' });
+    expect(await db.prisma.memberProfile.findFirstOrThrow()).toMatchObject({ category: null, messageCount: 0 });
+  });
+});
