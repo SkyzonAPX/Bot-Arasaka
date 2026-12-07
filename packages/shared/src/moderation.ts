@@ -59,3 +59,18 @@ export const memberQuerySchema = z.object({
 });
 
 export const caseBodySchema = z.object({ targetId: snowflake, title: z.string().trim().max(120).optional() });
+
+import { LOG_CATEGORIES, MODULE_NAMES } from './config';
+
+export const logQuerySchema = z.object({
+  category: z.enum(LOG_CATEGORIES).optional(),
+  actorId: z.string().max(40).optional(),
+  targetId: z.string().max(40).optional(),
+  q: z.string().max(100).optional(),
+  from: z.coerce.date().optional(),
+  to: z.coerce.date().optional(),
+  page: z.coerce.number().int().min(0).default(0),
+  pageSize: z.coerce.number().int().min(1).max(100).default(50),
+});
+export const logExportQuerySchema = logQuerySchema.omit({ page: true, pageSize: true }).extend({ format: z.enum(['csv', 'json']).default('csv') });
+export const moduleParamSchema = z.enum(MODULE_NAMES as [string, ...string[]]);

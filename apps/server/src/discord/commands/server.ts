@@ -1,4 +1,4 @@
-import { getOverview } from '@arasaka/core';
+import { getConfig, getOverview } from '@arasaka/core';
 import { SlashCommandBuilder } from 'discord.js';
 import { defineCommand } from './registry';
 import { infoEmbed } from './responses';
@@ -8,9 +8,24 @@ export const serverCommand = defineCommand({
     .setName('server')
     .setDescription('Informations sur le serveur')
     .addSubcommand((s) => s.setName('info').setDescription('Informations générales'))
-    .addSubcommand((s) => s.setName('stats').setDescription('Statistiques des 30 derniers jours')),
-  permission: { info: 'member.view', stats: 'member.view' },
+    .addSubcommand((s) => s.setName('stats').setDescription('Statistiques des 30 derniers jours'))
+    .addSubcommand((s) => s.setName('configuration').setDescription('Résumé de la configuration (lecture seule)')),
+  permission: { info: 'member.view', stats: 'member.view', configuration: 'config.read' },
   async run(ctx) {
+    if (ctx.subcommand.name === 'configuration') {
+      const cfg = await getConfig(ctx.services, ctx.actor);
+      const onOff = (v: boolean) => (v ? 'activé' : 'désactivé');
+      await ctx.reply({
+        embeds: [
+          infoEmbed('Configuration', 'Modification depuis le tableau de bord uniquement.').addFields(
+            { name: 'Journalisation', value: `${onOff(cfg.logging.enabled)} — messages : ${onOff(cfg.logging.logMessages)} — rétention ${cfg.logging.retentionDays} j` },
+            { name: 'Modération', value: `DM max ${cfg.moderation.dmPerHourPerModerator}/h par modérateur — avertissements : ${cfg.moderation.warnExpiryDays ? `${cfg.moderation.warnExpiryDays} j` : 'sans expiration'}` },
+            { name: 'Présence des membres', value: onOff(cfg.bot.enablePresence) },
+          ),
+        ],
+      });
+      return;
+    }
     const o = await getOverview(ctx.services, ctx.actor);
     if (ctx.subcommand.name === 'info') {
       await ctx.reply({

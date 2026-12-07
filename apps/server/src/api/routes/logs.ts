@@ -1,0 +1,35 @@
+import { exportLogs, getConfig, searchLogs, updateConfig } from '@arasaka/core';
+import { logExportQuerySchema, logQuerySchema, moduleParamSchema } from '@arasaka/shared';
+import type { ModuleName } from '@arasaka/shared';
+import type { FastifyInstance } from 'fastify';
+import { requireSession } from '../auth/guard';
+import type { ApiDeps } from '../types';
+
+const strip = <T extends object>(o: T) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as T;
+
+export function registerLogRoutes(app: FastifyInstance, deps: ApiDeps): void {
+  const guard = requireSession(deps);
+  const { ctx } = deps;
+
+  app.get('/api/v1/logs', { preHandler: guard }, (req) => {
+    const { page, pageSize, ...filter } = logQuerySchema.parse(req.query);
+    return searchLogs(ctx, req.auth!.actor, strip(filter), { page, pageSize });
+  });
+
+  app.get('/api/v1/logs/export', { preHandler: guard }, async (req, reply) => {
+    const { format, ...filter } = logExportQuerySchema.parse(req.query);
+    const out = await exportLogs(ctx, req.auth!.actor, strip(filter), format);
+    return reply
+      .header('content-type', out.contentType)
+      .header('content-disposition', `attachment; filename="${out.filename}"`)
+      .header('x-content-type-options', 'nosniff')
+      .send(out.body);
+  });
+
+  app.get('/api/v1/config', { preHandler: guard }, (req) => getConfig(ctx, req.auth!.actor));
+
+  app.put<{ Params: { module: string } }>('/api/v1/config/:module', { preHandler: guard }, (req) => {
+    const name = moduleParamSchema.parse(req.params.module) as ModuleName;
+    return updateConfig(ctx, req.auth!.actor, name, req.body);
+  });
+}

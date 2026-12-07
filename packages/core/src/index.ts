@@ -25,3 +25,4 @@ export * from './services/members';
 export * from './services/bulk';
 export * from './services/overview';
 export * from './services/config';
+export * from './services/logging';

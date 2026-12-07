@@ -1,4 +1,4 @@
-import { syncAllMembers, takeMemberSnapshot, type ServiceContext } from '@arasaka/core';
+import { purgeOldLogs, syncAllMembers, takeMemberSnapshot, type ServiceContext } from '@arasaka/core';
 
 const HOUR_MS = 60 * 60 * 1000;
 
@@ -8,6 +8,7 @@ export function startMemberSnapshots(ctx: ServiceContext): () => void {
     try {
       await syncAllMembers(ctx);
       await takeMemberSnapshot(ctx);
+      await purgeOldLogs(ctx);
     } catch (error) {
       ctx.logger.error({ err: error }, 'instantané des membres en erreur');
     }

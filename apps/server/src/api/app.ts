@@ -7,6 +7,7 @@ import { registerSecurity } from './plugins/security';
 import { registerAccessRoutes } from './routes/access';
 import { registerAuthRoutes } from './routes/auth';
 import { registerDiscordRoutes } from './routes/discord';
+import { registerLogRoutes } from './routes/logs';
 import { registerMemberRoutes } from './routes/members';
 import { registerSanctionRoutes } from './routes/sanctions';
 import { registerMeRoutes } from './routes/me';
@@ -31,6 +32,7 @@ export function buildApp(deps: ApiDeps): FastifyInstance {
     registerMeRoutes(instance, deps);
     registerAccessRoutes(instance, deps);
     registerMemberRoutes(instance, deps);
+    registerLogRoutes(instance, deps);
     registerDiscordRoutes(instance, deps);
     registerSanctionRoutes(instance, deps);
     registerWebSocket(instance, deps);

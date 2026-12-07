@@ -262,3 +262,21 @@ model BulkToken {
 
   @@index([expiresAt])
 }
+
+/// Contenu des messages conservé uniquement si le module de journalisation des messages est activé.
+model MessageLog {
+  id          String    @id @default(cuid())
+  guildId     String
+  messageId   String
+  channelId   String
+  authorId    String
+  content     String
+  /// Versions successives du contenu avant chaque modification.
+  edits       Json      @default("[]")
+  createdAt   DateTime  @default(now())
+  deletedAt   DateTime?
+
+  @@unique([guildId, messageId])
+  @@index([guildId, createdAt])
+  @@index([guildId, authorId])
+}

@@ -35,12 +35,12 @@ export const NAV: NavItem[] = [
   { href: '/channels', label: 'Salons', icon: Hash, permission: 'channel.manage', ready: false },
   { href: '/automod', label: 'Automodération', icon: Bot, permission: 'automod.read', ready: false },
   { href: '/security', label: 'Anti-raid et sécurité', icon: ShieldCheck, permission: 'security.read', ready: false },
-  { href: '/logs', label: 'Logs et historique', icon: FileClock, permission: 'log.read', ready: false },
+  { href: '/logs', label: 'Logs et historique', icon: FileClock, permission: 'log.read', ready: true },
   { href: '/tickets', label: 'Tickets et support', icon: LifeBuoy, permission: 'ticket.read', ready: false },
   { href: '/messages', label: 'Messages', icon: MessageSquareText, permission: 'messages.manage', ready: false },
-  { href: '/config', label: 'Configuration', icon: Settings, permission: 'config.read', ready: false },
+  { href: '/config', label: 'Configuration', icon: Settings, permission: 'config.read', ready: true },
   { href: '/access', label: 'Accès au dashboard', icon: KeyRound, permission: 'access.manage', ready: false },
-  { href: '/settings', label: 'Paramètres du bot', icon: Activity, permission: 'bot.settings', ready: false },
+  { href: '/settings', label: 'Paramètres du bot', icon: Activity, permission: 'bot.settings', ready: true },
 ];
 
 export function visibleNav(can: (permission: string) => boolean): NavItem[] {

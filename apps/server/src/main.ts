@@ -5,6 +5,7 @@ import {
   getPrisma,
   grantsForActor,
   loadEnv,
+  registerLogSubscribers,
   resolveAccess,
   type ServiceContext,
 } from '@arasaka/core';
@@ -52,6 +53,8 @@ const app = buildApp({
   }),
   accessResolver: (id) => resolveAccess(ctx, id),
 });
+
+registerLogSubscribers(ctx);
 
 const jobs = new JobRegistry();
 registerJobHandlers(jobs);
