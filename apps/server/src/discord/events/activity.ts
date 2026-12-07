@@ -1,6 +1,6 @@
 import {
   closeOrphanVoiceSessions,
-  onMessageBurst,
+  onMessageTimes,
   recordMemberLifecycle,
   recordMessage,
   recordNicknameChange,
@@ -27,10 +27,10 @@ export function registerActivityEvents(client: Client, ctx: ServiceContext, ing:
     const times = (recent.get(userId) ?? []).filter((t) => now - t < 120_000);
     times.push(now);
     recent.set(userId, times);
-    const inWindow = times.filter((t) => now - t < 10_000).length;
-    if (inWindow >= 5 && now - (lastBurstCheck.get(userId) ?? 0) > 5_000) {
+    // Le seuil et la fenêtre viennent de la configuration de la règle : le service évalue (5 messages = minimum configurable).
+    if (times.length >= 5 && now - (lastBurstCheck.get(userId) ?? 0) > 2_000) {
       lastBurstCheck.set(userId, now);
-      void onMessageBurst(ctx, userId, inWindow);
+      void onMessageTimes(ctx, userId, times, now);
     }
     if (recent.size > 5000) recent.clear();
   };

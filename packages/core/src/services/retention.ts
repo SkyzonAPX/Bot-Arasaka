@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import { Prisma } from '@prisma/client';
 import type { Actor } from '../actor';
 import type { ServiceContext } from '../context';
@@ -10,9 +10,12 @@ import { loadModuleConfig } from './config';
 const DAY_MS = 86_400_000;
 const ERASED = 'effacé';
 
-/** Identifiant pseudonymisé : permet de relier des enregistrements entre eux sans révéler le compte. */
-export function hashUserId(guildId: string, userId: string): string {
-  return `erased:${createHash('sha256').update(`${guildId}:${userId}`).digest('hex').slice(0, 16)}`;
+/**
+ * Référence d'effacement : jeton aléatoire propre à cet effacement. Un hachage des identifiants Discord (publics)
+ * permettrait de retrouver la personne en le recalculant ; ici, rien ne relie la référence au compte.
+ */
+export function newErasureRef(): string {
+  return `erased:${randomBytes(8).toString('hex')}`;
 }
 
 export interface PurgeResult {
@@ -70,13 +73,14 @@ export async function purgeExpired(ctx: ServiceContext): Promise<PurgeResult> {
 export async function exportExpiredAudit(ctx: ServiceContext, actor: Actor): Promise<{ filename: string; contentType: string; body: string; count: number }> {
   await requirePermission(ctx, actor, 'audit.export');
   const cfg = await loadModuleConfig(ctx, 'logging');
+  const showTech = (await ctx.grantsFor(actor)).has('audit.settings');
   const cutoff = new Date(ctx.now().getTime() - cfg.auditRetentionDays * DAY_MS);
   const rows = await ctx.prisma.auditLog.findMany({ where: { guildId: ctx.guildId, createdAt: { lt: cutoff } }, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }], take: 50_000 });
   await audit(ctx, { actor, action: 'audit.export', meta: { kind: 'expired', rows: rows.length, cutoff: cutoff.toISOString() } });
   return {
     filename: `audit-expire-${ctx.now().toISOString().slice(0, 10)}.jsonl`,
     contentType: 'application/x-ndjson',
-    body: rows.map((r) => JSON.stringify(r)).join('\n') + (rows.length ? '\n' : ''),
+    body: rows.map((r) => JSON.stringify(showTech ? r : { ...r, ip: null, userAgent: null })).join('\n') + (rows.length ? '\n' : ''),
     count: rows.length,
   };
 }
@@ -95,7 +99,7 @@ export async function eraseMemberData(ctx: ServiceContext, actor: Actor, userId:
   if (userId === guild.ownerId) throw new ValidationError('Ce compte ne peut pas être effacé.');
 
   const g = ctx.guildId;
-  const ref = hashUserId(g, userId);
+  const ref = newErasureRef();
   const active = await ctx.prisma.sanction.count({ where: { guildId: g, targetId: userId, status: 'ACTIVE', type: { notIn: ['WARN', 'KICK', 'UNBAN', 'SOFTBAN', 'PURGE'] } } });
   if (active > 0) throw new ValidationError('Ce membre a une sanction active : levez-la (ou attendez son expiration) avant l’effacement.');
   const known =
@@ -128,6 +132,14 @@ export async function eraseMemberData(ctx: ServiceContext, actor: Actor, userId:
     tx.logEntry.updateMany({ where: { guildId: g, actorId: userId }, data: { actorId: ref, summary: `[${ERASED}]`, data: {} } }),
     tx.auditLog.updateMany({ where: { guildId: g, targetId: userId }, data: { targetId: ref, before: Prisma.DbNull, after: Prisma.DbNull, meta: Prisma.DbNull, oldValue: Prisma.DbNull, newValue: Prisma.DbNull, reason: null } }),
     tx.automodHit.updateMany({ where: { guildId: g, userId }, data: { userId: ref } }),
+    // Identifiants cités dans des entrées d'autres personnes (filtres d'export, assignations, notes supprimées…) ou des alertes.
+    tx.$executeRaw`UPDATE "AuditLog" SET "meta" = NULL, "before" = NULL, "after" = NULL, "oldValue" = NULL, "newValue" = NULL, "reason" = NULL
+      WHERE "guildId" = ${g} AND ("meta"::text LIKE ${'%' + userId + '%'} OR "before"::text LIKE ${'%' + userId + '%'} OR "after"::text LIKE ${'%' + userId + '%'}
+        OR "oldValue"::text LIKE ${'%' + userId + '%'} OR "newValue"::text LIKE ${'%' + userId + '%'})`,
+    tx.$executeRaw`UPDATE "SecurityEvent" SET "summary" = ${`[${ERASED}]`}, "data" = '{}'::jsonb
+      WHERE "guildId" = ${g} AND ("data"::text LIKE ${'%' + userId + '%'} OR "summary" LIKE ${'%' + userId + '%'})`,
+    tx.modCase.updateMany({ where: { guildId: g, assigneeId: userId }, data: { assigneeId: ref } }),
+    tx.memberTag.updateMany({ where: { guildId: g, createdBy: userId }, data: { createdBy: ref } }),
     tx.pollVote.deleteMany({ where: { userId, poll: { guildId: g } } }),
     tx.ticketParticipant.deleteMany({ where: { userId, ticket: { guildId: g } } }),
     tx.ticketMessage.updateMany({ where: { authorId: userId, ticket: { guildId: g } }, data: { authorId: ref, authorName: ERASED, content: `[${ERASED}]` } }),

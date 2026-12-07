@@ -3,6 +3,7 @@ import type { Actor } from '../actor';
 import type { ServiceContext } from '../context';
 import { ValidationError } from '../errors';
 import { requirePermission } from './audit';
+import { visibleAuditWhere } from './auditScope';
 
 export interface TimelineQuery {
   categories?: TimelineCategory[] | undefined;
@@ -73,7 +74,7 @@ export async function getTimeline(ctx: ServiceContext, actor: Actor, userId: str
     ['note', grants.has('member.note'), async (take, r) => (await p.staffNote.findMany({ where: { guildId: g, targetId: userId, createdAt: at(r) }, orderBy: order('createdAt'), take })).map((e) => ({
       id: `note:${e.id}`, at: e.createdAt, category: 'note', type: 'note.add', title: 'Note du staff ajoutée', actorId: e.authorId, origin: 'staff', data: { noteId: e.id },
     }))],
-    ['staff', grants.has('audit.read'), async (take, r) => (await p.auditLog.findMany({ where: { guildId: g, targetId: userId, createdAt: at(r), action: { notIn: ['permission.denied', 'sensitive.read'] } }, orderBy: order('createdAt'), take })).map((e) => ({
+    ['staff', grants.has('audit.read'), async (take, r) => (await p.auditLog.findMany({ where: { guildId: g, targetId: userId, createdAt: at(r), ...visibleAuditWhere(grants, actor) }, orderBy: order('createdAt'), take })).map((e) => ({
       id: `staff:${e.id}`, at: e.createdAt, category: 'staff', type: e.action, title: `Action du staff : ${e.action}`, actorId: e.actorId, origin: e.source === 'automod' || e.source === 'system' ? 'system' : 'staff', data: { reason: e.reason, outcome: e.outcome, auditId: e.id },
     }))],
     ['ticket', grants.has('ticket.read'), async (take, r) => (await p.ticket.findMany({ where: { guildId: g, openerId: userId, createdAt: at(r) }, orderBy: order('createdAt'), take })).map((e) => ({

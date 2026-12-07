@@ -17,7 +17,7 @@ Chaque donnée porte une **origine** : `discord` (observée), `inferred` (dédui
 | `activity.read` | onglets Activité, Historique, Messages, Vocal ; filtres d'activité |
 | `activity.export` | export CSV des membres et des statistiques |
 | `member.tags` | étiquettes (y compris en actions groupées) |
-| `member.profile` | catégorie, niveau de confiance, surveillance, assignation de dossiers |
+| `member.profile` | catégorie, niveau de confiance, surveillance (et leur historique dans l'audit et la chronologie) |
 | `member.note` | notes internes (lecture d'une note ou du profil interne = entrée d'audit `sensitive.read`, dédoublonnée 5 min) |
 | `audit.read` / `audit.export` | journal d'audit (chacun ne voit que ses propres actions sans `audit.export`) |
 | `audit.settings` | adresses IP et navigateurs dans l'audit ; configuration des automatisations |
@@ -44,4 +44,4 @@ La purge quotidienne applique ces durées. `GET /api/v1/audit/export-expired` (o
 `/privacy erase` ou `POST /api/v1/privacy/members/:id/erase` : les identifiants des événements d'activité sont remplacés par un hachage, les pseudonymes, étiquettes, agrégats et notes sont supprimés, la fiche interne est réinitialisée, les valeurs et motifs de l'audit sont effacés. Les sanctions restent sous l'identifiant haché.
 
 ## Commandes slash
-`/user` (info, avatar, roles, sanctions, notes, note-add, tags, tag-add, tag-remove, category, trust, watch, activity, voice, timeline, audit, permissions, export…), `/audit` (user, staff, search, recent, export), `/staff` (info, activity, statistics, history, compare, permissions). Les mêmes services que le tableau de bord : mêmes permissions, même hiérarchie, mêmes entrées d'audit.
+`/user` (info, profile, activity, timeline, history, sanctions, warnings, logs, analytics, messages-stats, voice-history, roles, notes, note-add, note-remove, tags, tag-add, tag-remove, rename), `/audit` (user, staff, search, recent, export), `/staff` (info, activity, statistics, history, compare, permissions). La catégorie, le niveau de confiance, la surveillance, le remplacement groupé des rôles et l'assignation de dossiers sont disponibles dans le tableau de bord uniquement. Les mêmes services que le tableau de bord : mêmes permissions, même hiérarchie, mêmes entrées d'audit.

@@ -166,7 +166,8 @@ function runOne(ctx: ServiceContext, actor: Actor, action: BulkAction, targetId:
     case 'tag.remove':
       return removeTag(ctx, actor, { userId: targetId, tag: p.tag ?? '' }).then(() => ({}));
     case 'note.add':
-      return addNote(ctx, actor, { targetId, content: p.content ?? '' }).then(() => ({}));
+      // addNote ne contrôle pas la hiérarchie : on l'impose ici, comme pour la prévisualisation.
+      return assertCanActOn(ctx.gateway, actor.discordUserId, targetId).then(() => addNote(ctx, actor, { targetId, content: p.content ?? '' })).then(() => ({}));
   }
 }
 

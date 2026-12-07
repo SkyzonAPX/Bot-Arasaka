@@ -4,6 +4,7 @@ import type { ServiceContext } from '../context';
 import { ForbiddenError, NotFoundError, ValidationError } from '../errors';
 import type { GatewayMember } from '../ports/discordGateway';
 import { audit, requirePermission } from './audit';
+import { visibleAuditWhere } from './auditScope';
 import { listTags, recordSensitiveRead } from './memberProfile';
 import type { Page } from './sanctions';
 
@@ -183,14 +184,19 @@ export async function getMemberProfile(ctx: ServiceContext, actor: Actor, userId
       ? ctx.prisma.staffNote.findMany({ where: { guildId: ctx.guildId, targetId: userId }, orderBy: { createdAt: 'desc' } })
       : Promise.resolve(null),
     canAudit
-      ? ctx.prisma.auditLog.findMany({ where: { guildId: ctx.guildId, targetId: userId }, orderBy: { createdAt: 'desc' }, take: 50 })
+      ? ctx.prisma.auditLog.findMany({
+          where: { guildId: ctx.guildId, targetId: userId, ...visibleAuditWhere(grants, actor) },
+          select: { id: true, action: true, actorId: true, source: true, outcome: true, createdAt: true },
+          orderBy: { createdAt: 'desc' },
+          take: 50,
+        })
       : Promise.resolve(null),
     live ? Promise.resolve(false) : ctx.gateway.isBanned(userId),
     canTags ? listTags(ctx, userId) : Promise.resolve(null),
     canActivity
       ? ctx.prisma.nicknameChange.findMany({ where: { guildId: ctx.guildId, userId }, orderBy: { at: 'desc' }, take: 20 })
       : Promise.resolve(null),
-    grants.has('audit.read') ? ctx.prisma.auditLog.count({ where: { guildId: ctx.guildId, targetId: userId } }) : Promise.resolve(null),
+    grants.has('audit.read') ? ctx.prisma.auditLog.count({ where: { guildId: ctx.guildId, targetId: userId, ...visibleAuditWhere(grants, actor) } }) : Promise.resolve(null),
   ]);
   if (notes) await recordSensitiveRead(ctx, actor, { kind: 'notes', targetId: userId });
   if (canInternal) await recordSensitiveRead(ctx, actor, { kind: 'profile', targetId: userId });

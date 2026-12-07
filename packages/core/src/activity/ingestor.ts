@@ -4,7 +4,11 @@ export type IngestTable = 'messageEvent' | 'voiceEvent' | 'roleChange' | 'nickna
 export interface IngestItem {
   table: IngestTable;
   data: object;
+  /** Nombre d'échecs d'écriture déjà subis (au-delà de MAX_ATTEMPTS, la ligne est abandonnée et comptée). */
+  attempts?: number;
 }
+
+const MAX_ATTEMPTS = 5;
 export interface IngestOptions {
   flushMs?: number;
   batchSize?: number;
@@ -27,6 +31,7 @@ export class ActivityIngestor {
   private queue: IngestItem[] = [];
   private timer: NodeJS.Timeout | undefined;
   private flushing: Promise<void> | undefined;
+  private busy = false;
   private readonly hooks: (() => Promise<void>)[] = [];
   private readonly flushMs: number;
   private readonly batchSize: number;
@@ -56,6 +61,7 @@ export class ActivityIngestor {
   start(): void {
     if (this.timer) return;
     this.timer = setInterval(() => {
+      if (this.busy) return; // un flush lent ne s'empile pas
       void this.flush().catch((e: unknown) => this.ctx.logger.warn({ err: e }, 'ingestion: échec du flush'));
     }, this.flushMs);
     this.timer.unref();
@@ -73,9 +79,11 @@ export class ActivityIngestor {
   }
 
   private async drain(): Promise<void> {
+    this.busy = true;
     try {
       await this.drainQueue();
     } finally {
+      this.busy = false;
       for (const hook of this.hooks) {
         try {
           await hook();
@@ -90,18 +98,32 @@ export class ActivityIngestor {
     while (this.queue.length > 0) {
       const batch = this.queue.splice(0, this.batchSize);
       this.stats.queued = this.queue.length;
-      const byTable = new Map<IngestTable, object[]>();
-      for (const it of batch) byTable.set(it.table, [...(byTable.get(it.table) ?? []), it.data]);
-      for (const [table, rows] of byTable) {
+      const byTable = new Map<IngestTable, IngestItem[]>();
+      for (const it of batch) byTable.set(it.table, [...(byTable.get(it.table) ?? []), it]);
+      const pending = [...byTable.entries()];
+      for (let i = 0; i < pending.length; i++) {
+        const [table, items] = pending[i]!;
+        const rows = items.map((it) => it.data);
         try {
           const delegate = this.ctx.prisma[table] as unknown as { createMany(a: { data: object[]; skipDuplicates: boolean }): Promise<{ count: number }> };
           this.stats.batches++;
           const res = await delegate.createMany({ data: rows, skipDuplicates: true });
           this.stats.written += res.count;
         } catch (e) {
-          this.stats.failed += rows.length;
+          // Toutes les lignes non écrites du lot (cette table et les suivantes) retournent en file ; une ligne qui échoue
+          // trop souvent est abandonnée et comptée, pour ne pas bloquer la file indéfiniment.
+          const unwritten = pending.slice(i).flatMap(([, its]) => its);
+          this.stats.failed += unwritten.length;
           this.ctx.logger.warn({ err: e, table }, 'ingestion: lot remis en file');
-          this.queue.unshift(...rows.map((data) => ({ table, data })));
+          const keep: IngestItem[] = [];
+          for (const it of unwritten) {
+            const attempts = (it.attempts ?? 0) + 1;
+            if (attempts >= MAX_ATTEMPTS) {
+              this.stats.dropped++;
+              this.ctx.logger.error({ table: it.table }, 'ingestion: ligne abandonnée après plusieurs échecs');
+            } else keep.push({ ...it, attempts });
+          }
+          this.queue.unshift(...keep);
           this.stats.queued = this.queue.length;
           return; // réessayé au prochain flush
         }

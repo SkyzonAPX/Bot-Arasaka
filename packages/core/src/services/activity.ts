@@ -12,13 +12,15 @@ interface State {
   counts: Map<string, { userId: string; count: number; last: Date }>;
   chain: Promise<void>;
   hooked: boolean;
+  retryHourly: { guildId: string; userId: string; channelId: string; hour: Date; count: number }[];
+  retryCounts: { userId: string; count: number; last: Date }[];
 }
 const states = new WeakMap<ActivityIngestor, State>();
 
 function stateOf(ing: ActivityIngestor, ctx: ServiceContext): State {
   let st = states.get(ing);
   if (!st) {
-    st = { hourly: new Map(), counts: new Map(), chain: Promise.resolve(), hooked: false };
+    st = { hourly: new Map(), counts: new Map(), chain: Promise.resolve(), hooked: false, retryHourly: [], retryCounts: [] };
     states.set(ing, st);
   }
   if (!st.hooked) {
@@ -33,24 +35,31 @@ function stateOf(ing: ActivityIngestor, ctx: ServiceContext): State {
 }
 
 async function writeCounters(ctx: ServiceContext, st: State): Promise<void> {
-  const hourly = [...st.hourly.values()];
-  const counts = [...st.counts.values()];
+  const hourly = [...st.retryHourly, ...st.hourly.values()];
+  const counts = [...st.retryCounts, ...st.counts.values()];
   st.hourly.clear();
   st.counts.clear();
+  st.retryHourly = [];
+  st.retryCounts = [];
+  let h: (typeof hourly)[number] | undefined;
+  let c: (typeof counts)[number] | undefined;
   try {
-    for (const h of hourly) {
+    while ((h = hourly.shift())) {
       await ctx.prisma.$executeRaw`
         INSERT INTO "MessageHourly" ("guildId","userId","channelId","hour","count")
         VALUES (${h.guildId}, ${h.userId}, ${h.channelId}, ${h.hour}, ${h.count})
         ON CONFLICT ("guildId","userId","channelId","hour") DO UPDATE SET "count" = "MessageHourly"."count" + EXCLUDED."count"`;
     }
-    for (const c of counts) {
+    while ((c = counts.shift())) {
       await ctx.prisma.memberProfile.updateMany({
         where: { guildId: ctx.guildId, userId: c.userId },
         data: { messageCount: { increment: c.count }, lastActivityAt: c.last },
       });
     }
   } catch (e) {
+    // Ce qui n'a pas été écrit est réessayé au prochain flush (la ligne en cours n'est comptée qu'une fois : l'incrément est atomique).
+    st.retryHourly = [...(h ? [h] : []), ...hourly];
+    st.retryCounts = [...(c ? [c] : []), ...counts];
     ctx.logger.warn({ err: e }, 'activité : écriture des compteurs en échec');
   }
 }
@@ -133,16 +142,25 @@ export function recordVoiceState(
 }
 
 async function openSession(ctx: ServiceContext, userId: string, channelId: string, at: Date): Promise<void> {
-  await closeSession(ctx, userId, at); // jamais deux sessions ouvertes pour un même membre
+  await closeSession(ctx, userId, at, 'inferred'); // jamais deux sessions ouvertes pour un même membre (la précédente a donc été déduite)
   await ctx.prisma.voiceSession.create({ data: { guildId: ctx.guildId, userId, channelId, startedAt: at, origin: 'discord' } });
 }
 
-async function closeSession(ctx: ServiceContext, userId: string, at: Date): Promise<void> {
+/** `origin` n'est modifié que si la fermeture est une déduction : une sortie réellement observée garde l'origine `discord`. */
+async function closeSession(ctx: ServiceContext, userId: string, at: Date, origin?: 'inferred'): Promise<void> {
   const open = await ctx.prisma.voiceSession.findMany({ where: { guildId: ctx.guildId, userId, endedAt: null } });
   for (const s of open) {
     const durationSec = Math.max(0, Math.round((at.getTime() - s.startedAt.getTime()) / 1000));
-    await ctx.prisma.voiceSession.update({ where: { id: s.id }, data: { endedAt: at, durationSec, origin: 'inferred' } });
+    await ctx.prisma.voiceSession.update({ where: { id: s.id }, data: { endedAt: at, durationSec, ...(origin ? { origin } : {}) } });
   }
+}
+
+/** À l'arrêt propre : ferme toutes les sessions ouvertes à l'instant de l'arrêt (elles sont rouvertes au démarrage suivant). */
+export async function closeAllOpenVoiceSessions(ctx: ServiceContext): Promise<number> {
+  const open = await ctx.prisma.voiceSession.findMany({ where: { guildId: ctx.guildId, endedAt: null }, select: { userId: true } });
+  const at = ctx.now();
+  for (const { userId } of open) await closeSession(ctx, userId, at, 'inferred');
+  return open.length;
 }
 
 /** Au démarrage : ferme les sessions restées ouvertes à la dernière activité connue (déduction, marquée `inferred`). */

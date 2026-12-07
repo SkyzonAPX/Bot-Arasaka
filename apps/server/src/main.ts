@@ -1,5 +1,6 @@
 import {
   ActivityIngestor,
+  closeAllOpenVoiceSessions,
   EventBus,
   JobRegistry,
   createLogger,
@@ -75,8 +76,9 @@ async function shutdown(signal: string): Promise<void> {
   stopJobs();
   stopSnapshots();
   await app.close();
+  await client.destroy(); // plus aucun évènement n’arrive après ce point
   await ingestor.stop();
-  await client.destroy();
+  await closeAllOpenVoiceSessions(ctx).catch((e: unknown) => logger.warn({ err: e }, 'fermeture des sessions vocales en échec'));
   await ctx.prisma.$disconnect();
   process.exit(0);
 }

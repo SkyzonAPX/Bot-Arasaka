@@ -129,6 +129,19 @@ async function dispatch(ctx: ServiceContext, event: AutomationEventInput): Promi
   for (const ruleId of RULES_FOR[event.type]) await runAutomation(ctx, ruleId, event);
 }
 
-export const onSanctionCreated = (ctx: ServiceContext, sanction: Sanction) => dispatch(ctx, { type: 'sanction', sanction });
+/** Seules les sanctions visant un membre comptent : ni rôles, pseudonymes, levées de ban, ni purge de salon. */
+const AUTOMATED_TYPES = new Set(['WARN', 'TIMEOUT', 'KICK', 'BAN', 'SOFTBAN']);
+export const onSanctionCreated = async (ctx: ServiceContext, sanction: Sanction): Promise<void> => {
+  if (!AUTOMATED_TYPES.has(sanction.type)) return;
+  await dispatch(ctx, { type: 'sanction', sanction });
+};
 export const onMemberJoined = (ctx: ServiceContext, member: { id: string; username: string; accountCreatedAt: Date; isBot?: boolean | undefined }) => dispatch(ctx, { type: 'join', member });
+/** Évalue la rafale sur la fenêtre configurée (`spamAlert.windowSeconds`) à partir des horodatages récents du membre (ms). */
+export async function onMessageTimes(ctx: ServiceContext, userId: string, times: number[], nowMs: number): Promise<void> {
+  const cfg = await loadModuleConfig(ctx, 'automations');
+  const r = cfg.rules.spamAlert;
+  if (!cfg.enabled || !r.enabled) return;
+  const count = times.filter((t) => nowMs - t < r.params.windowSeconds * 1000).length;
+  if (count >= r.params.messages) await onMessageBurst(ctx, userId, count);
+}
 export const onMessageBurst = (ctx: ServiceContext, userId: string, count: number) => dispatch(ctx, { type: 'burst', userId, count });

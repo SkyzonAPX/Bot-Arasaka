@@ -5,6 +5,26 @@ import { requirePermission } from './audit';
 const DAY = 86_400_000;
 const lim = (n: number | undefined, def = 50) => Math.min(Math.max(n ?? def, 1), 100);
 
+
+/**
+ * Pagination par date décroissante sans perte : les lignes partageant l'horodatage de la dernière ligne
+ * (ex. plusieurs rôles changés d'un coup) sont toujours rendues ensemble, puis `nextBefore` les exclut.
+ */
+async function pageByTime<T extends { id: string }>(
+  take: number,
+  fetchPage: (take: number) => Promise<T[]>,
+  fetchTies: (at: Date) => Promise<T[]>,
+  at: (row: T) => Date,
+): Promise<{ items: T[]; nextBefore: Date | null }> {
+  const rows = await fetchPage(take + 1);
+  if (rows.length <= take) return { items: rows, nextBefore: null };
+  const items = rows.slice(0, take);
+  const last = at(items[items.length - 1]!);
+  const seen = new Set(items.map((r) => r.id));
+  for (const tie of await fetchTies(last)) if (!seen.has(tie.id)) items.push(tie);
+  return { items, nextBefore: last };
+}
+
 /** Vue d'ensemble de l'activité d'un membre : compteurs dénormalisés et fenêtres récentes (jamais de contenu). */
 export async function getMemberActivity(ctx: ServiceContext, actor: Actor, userId: string) {
   await requirePermission(ctx, actor, 'activity.read', { targetId: userId });
@@ -34,37 +54,47 @@ export async function getMemberActivity(ctx: ServiceContext, actor: Actor, userI
 export async function listVoiceSessions(ctx: ServiceContext, actor: Actor, userId: string, q: { before?: Date | undefined; limit?: number | undefined } = {}) {
   await requirePermission(ctx, actor, 'activity.read', { targetId: userId });
   const take = lim(q.limit);
-  const rows = await ctx.prisma.voiceSession.findMany({
-    where: { guildId: ctx.guildId, userId, ...(q.before ? { startedAt: { lt: q.before } } : {}) },
-    orderBy: { startedAt: 'desc' }, take: take + 1,
-  });
-  const items = rows.slice(0, take);
-  return { items, nextBefore: rows.length > take ? (items.at(-1)?.startedAt ?? null) : null };
+  const base = { guildId: ctx.guildId, userId };
+  return pageByTime(
+    take,
+    (n) => ctx.prisma.voiceSession.findMany({ where: { ...base, ...(q.before ? { startedAt: { lt: q.before } } : {}) }, orderBy: [{ startedAt: 'desc' }, { id: 'desc' }], take: n }),
+    (t) => ctx.prisma.voiceSession.findMany({ where: { ...base, startedAt: t } }),
+    (r) => r.startedAt,
+  );
 }
 
 export async function listRoleChanges(ctx: ServiceContext, actor: Actor, userId: string, q: { before?: Date | undefined; limit?: number | undefined } = {}) {
   await requirePermission(ctx, actor, 'activity.read', { targetId: userId });
   const take = lim(q.limit);
-  const rows = await ctx.prisma.roleChange.findMany({ where: { guildId: ctx.guildId, userId, ...(q.before ? { at: { lt: q.before } } : {}) }, orderBy: { at: 'desc' }, take: take + 1 });
-  const items = rows.slice(0, take);
-  return { items, nextBefore: rows.length > take ? (items.at(-1)?.at ?? null) : null };
+  const base = { guildId: ctx.guildId, userId };
+  return pageByTime(
+    take,
+    (n) => ctx.prisma.roleChange.findMany({ where: { ...base, ...(q.before ? { at: { lt: q.before } } : {}) }, orderBy: [{ at: 'desc' }, { id: 'desc' }], take: n }),
+    (t) => ctx.prisma.roleChange.findMany({ where: { ...base, at: t } }),
+    (r) => r.at,
+  );
 }
 
 export async function listNicknameChanges(ctx: ServiceContext, actor: Actor, userId: string, q: { before?: Date | undefined; limit?: number | undefined } = {}) {
   await requirePermission(ctx, actor, 'activity.read', { targetId: userId });
   const take = lim(q.limit);
-  const rows = await ctx.prisma.nicknameChange.findMany({ where: { guildId: ctx.guildId, userId, ...(q.before ? { at: { lt: q.before } } : {}) }, orderBy: { at: 'desc' }, take: take + 1 });
-  const items = rows.slice(0, take);
-  return { items, nextBefore: rows.length > take ? (items.at(-1)?.at ?? null) : null };
+  const base = { guildId: ctx.guildId, userId };
+  return pageByTime(
+    take,
+    (n) => ctx.prisma.nicknameChange.findMany({ where: { ...base, ...(q.before ? { at: { lt: q.before } } : {}) }, orderBy: [{ at: 'desc' }, { id: 'desc' }], take: n }),
+    (t) => ctx.prisma.nicknameChange.findMany({ where: { ...base, at: t } }),
+    (r) => r.at,
+  );
 }
 
 export async function listAutomationEvents(ctx: ServiceContext, actor: Actor, q: { userId?: string | undefined; ruleId?: string | undefined; before?: Date | undefined; limit?: number | undefined } = {}) {
   await requirePermission(ctx, actor, 'audit.read');
   const take = lim(q.limit);
-  const rows = await ctx.prisma.automationEvent.findMany({
-    where: { guildId: ctx.guildId, ...(q.userId ? { userId: q.userId } : {}), ...(q.ruleId ? { ruleId: q.ruleId } : {}), ...(q.before ? { at: { lt: q.before } } : {}) },
-    orderBy: { at: 'desc' }, take: take + 1,
-  });
-  const items = rows.slice(0, take);
-  return { items, nextBefore: rows.length > take ? (items.at(-1)?.at ?? null) : null };
+  const base = { guildId: ctx.guildId, ...(q.userId ? { userId: q.userId } : {}), ...(q.ruleId ? { ruleId: q.ruleId } : {}) };
+  return pageByTime(
+    take,
+    (n) => ctx.prisma.automationEvent.findMany({ where: { ...base, ...(q.before ? { at: { lt: q.before } } : {}) }, orderBy: [{ at: 'desc' }, { id: 'desc' }], take: n }),
+    (t) => ctx.prisma.automationEvent.findMany({ where: { ...base, at: t } }),
+    (r) => r.at,
+  );
 }

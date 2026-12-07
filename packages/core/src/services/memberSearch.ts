@@ -101,6 +101,8 @@ export async function searchMembers(
 ): Promise<{ items: MemberRow[]; nextCursor: string | null; total: number | null }> {
   await requirePermission(ctx, actor, 'member.view');
   const grants = await ctx.grantsFor(actor);
+  // Trier par activité révèle un classement de données protégées : même permission que leur lecture.
+  if ((f.sort === 'activity_desc' || f.sort === 'messages_desc') && !grants.has('activity.read')) await requirePermission(ctx, actor, 'activity.read');
   const where = await conditions(ctx, actor, f);
   const limit = Math.min(Math.max(paging.limit ?? 25, 1), 100);
   const offset = decode(paging.cursor);
