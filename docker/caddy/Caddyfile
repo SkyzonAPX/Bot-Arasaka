@@ -1,0 +1,17 @@
+# Variable DOMAIN : par exemple arasaka.example.com (certificat HTTPS automatique).
+{$DOMAIN} {
+	encode gzip
+
+	# API et WebSocket → serveur ; le reste → tableau de bord.
+	handle /api/* {
+		reverse_proxy server:4000
+	}
+	handle {
+		reverse_proxy web:3000
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+}

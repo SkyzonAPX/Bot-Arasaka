@@ -95,3 +95,11 @@ describe('routes sécurité', () => {
     expect((await h.app.inject({ method: 'POST', url: '/api/v1/security/lockdown/lift', headers, payload: {} })).statusCode).toBe(200);
   });
 });
+
+describe('santé', () => {
+  it('GET /api/v1/health est public et vérifie la base', async () => {
+    const res = await h.app.inject({ method: 'GET', url: '/api/v1/health' });
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toEqual({ status: 'ok' });
+  });
+});

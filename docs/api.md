@@ -1,0 +1,21 @@
+# API REST
+
+Base `/api/v1`, JSON, authentification par cookie de session + en-tête `x-csrf-token` sur POST/PUT/PATCH/DELETE. Erreurs : `{ "error": { "code", "message" } }`. WebSocket : `GET /api/v1/ws` (événements filtrés selon les permissions). Santé : `GET /api/v1/health` (public).
+
+| Domaine | Routes |
+|---|---|
+| Session | `GET auth/login`, `POST auth/logout`, `GET me`, `GET/DELETE me/sessions[/:id]` |
+| Accès | `GET access`, `PUT/DELETE access/mappings/:roleId`, `PUT/DELETE access/users/:userId` |
+| Membres | `GET members`, `GET members/:id`, `POST members/:id/{warn,timeout,untimeout,kick,ban,unban,role,nickname,dm,voice-disconnect,note}`, `POST members/bulk/{prepare,execute}`, `DELETE notes/:noteId` |
+| Sanctions | `GET sanctions[/:id]`, `POST sanctions/:id/revert`, `GET/POST cases`, `POST cases/:id/{attach,close}`, `GET overview` |
+| Journaux | `GET logs`, `GET logs/export` |
+| Configuration | `GET config`, `PUT config/:module` (moderation, logging, bot, roles, automod, security, tickets, messages) |
+| Rôles/salons | `GET/POST roles`, `PATCH roles/:id`, `GET channels`, `POST channels/:id/{lock,unlock,slowmode}`, `GET discord/{roles,channels}` |
+| Automod | `GET/POST automod/rules`, `PATCH/DELETE automod/rules/:id`, `POST automod/rules/:id/test`, `GET automod/hits` |
+| Sécurité | `GET security`, `GET security/events`, `POST security/{level,lockdown,lockdown/lift}` |
+| Tickets | `GET tickets[/:id]`, `POST tickets/:id/{assign,close,reopen,participants}`, `DELETE tickets/:id/participants/:userId`, `GET tickets/:id/transcript`, `POST tickets/panel`, `GET/POST ticket-categories`, `PATCH/DELETE ticket-categories/:id` |
+| Messages | `POST/PUT messages`, `GET/POST messages/scheduled`, `PATCH/DELETE messages/scheduled/:id`, `GET/POST messages/templates`, `DELETE messages/templates/:id` |
+| Panneaux / sondages | `GET/POST role-panels`, `DELETE role-panels/:id`, `GET/POST polls`, `POST polls/:id/close` |
+| Confidentialité | `POST privacy/members/:id/erase` |
+
+Les schémas de requête sont dans `packages/shared/src` (Zod). Un document OpenAPI n'est pas généré : cette page et les schémas Zod font référence.

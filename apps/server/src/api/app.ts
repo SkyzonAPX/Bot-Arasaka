@@ -35,6 +35,14 @@ export function buildApp(deps: ApiDeps): FastifyInstance {
   void app.register(websocket, { options: { maxPayload: 1024 } });
   void app.register(async (instance) => {
     await registerSecurity(instance, deps.config);
+    instance.get('/api/v1/health', async (_req, reply) => {
+      try {
+        await deps.ctx.prisma.$queryRaw`SELECT 1`;
+        return { status: 'ok' };
+      } catch {
+        return reply.status(503).send({ status: 'degraded' });
+      }
+    });
     registerAuthRoutes(instance, deps);
     registerMeRoutes(instance, deps);
     registerAccessRoutes(instance, deps);
