@@ -4,6 +4,8 @@ import { registerAutomodEvents } from './automod';
 import { registerSecurityEvents } from './security';
 import { registerTicketEvents } from './tickets';
 import { registerWelcomeEvents } from './welcome';
+import { registerPollComponents } from '../components/polls';
+import { registerRolePanelComponents } from '../components/rolePanels';
 import { registerLoggingEvents } from './logging';
 import { registerMemberEvents } from './members';
 import { executeCommand, type CommandRegistry, type CommandRuntime } from '../commands/registry';
@@ -32,6 +34,8 @@ export function registerDiscordEvents(deps: EventDeps): void {
   registerSecurityEvents(client, services);
   registerTicketEvents(client, services);
   registerWelcomeEvents(client, services);
+  registerRolePanelComponents(client, services);
+  registerPollComponents(client, services);
 
   client.once(Events.ClientReady, (ready) => {
     services.logger.info({ tag: ready.user.tag }, 'bot connecté');

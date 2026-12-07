@@ -33,3 +33,5 @@ export { normalize as normalizeText, runDetector, type Hit, type MessageSample }
 export * from './services/security';
 export * from './services/tickets';
 export * from './services/messages';
+export * from './services/rolePanels';
+export * from './services/polls';

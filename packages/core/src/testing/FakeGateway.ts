@@ -285,6 +285,11 @@ export class FakeGateway implements DiscordGateway {
     return Promise.resolve();
   }
 
+  /** Simule la suppression d'un rôle côté Discord. */
+  removeRoleFromGuild(roleId: string): void {
+    this.roles.delete(roleId);
+  }
+
   listRoles(): Promise<GatewayRole[]> {
     this.enter('listRoles', []);
     return Promise.resolve([...this.roles.values()]);

@@ -12,3 +12,16 @@ export const scheduledPatchBodySchema = z.object({
   runAt: z.coerce.date().optional(), enabled: z.boolean().optional(),
 });
 export const templateBodySchema = z.object({ name: z.string().trim().min(1).max(60), embed });
+
+export const rolePanelCreateBodySchema = z.object({
+  channelId: snowflake,
+  mode: z.enum(['buttons', 'menu']),
+  title: z.string().max(100).optional(),
+  roles: z.array(z.object({ roleId: snowflake, label: z.string().max(80) })).min(1).max(25),
+});
+export const pollCreateBodySchema = z.object({
+  channelId: snowflake,
+  question: z.string().max(200),
+  options: z.array(z.string().max(80)).min(2).max(10),
+  durationMs: z.number().int().min(60_000).max(30 * 86_400_000).optional(),
+});
