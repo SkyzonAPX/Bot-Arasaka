@@ -141,7 +141,7 @@ describe('slash commands de modération', () => {
 
   it('/user note puis /user notes lisent la même donnée que le tableau de bord', async () => {
     const { ctx } = makeCtx();
-    await executeCommand(registry, interaction('user', { sub: 'note', users: { membre: 'user' }, strings: { contenu: 'à suivre' } }).i, ctx);
+    await executeCommand(registry, interaction('user', { sub: 'note-add', users: { membre: 'user' }, strings: { contenu: 'à suivre' } }).i, ctx);
     expect(await db.prisma.staffNote.count()).toBe(1);
   });
 });
