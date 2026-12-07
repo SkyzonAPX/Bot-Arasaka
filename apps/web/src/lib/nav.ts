@@ -1,6 +1,8 @@
 import {
   Activity,
   FileClock,
+  ScrollText,
+  BarChart3,
   Hash,
   KeyRound,
   LayoutDashboard,
@@ -36,6 +38,8 @@ export const NAV: NavItem[] = [
   { href: '/automod', label: 'Automodération', icon: Bot, permission: 'automod.read', ready: true },
   { href: '/security', label: 'Anti-raid et sécurité', icon: ShieldCheck, permission: 'security.read', ready: true },
   { href: '/logs', label: 'Logs et historique', icon: FileClock, permission: 'log.read', ready: true },
+  { href: '/audit', label: 'Journal d’audit', icon: ScrollText, permission: 'audit.read', ready: true },
+  { href: '/staff', label: 'Activité du staff', icon: BarChart3, permission: 'staff.stats', ready: true },
   { href: '/tickets', label: 'Tickets et support', icon: LifeBuoy, permission: 'ticket.read', ready: true },
   { href: '/messages', label: 'Messages', icon: MessageSquareText, permission: 'messages.manage', ready: true },
   { href: '/config', label: 'Configuration', icon: Settings, permission: 'config.read', ready: true },

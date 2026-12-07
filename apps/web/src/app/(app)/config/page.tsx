@@ -8,6 +8,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { apiFetch } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useApi } from '@/lib/hooks';
+import { AutomationsSection, type AutomationsConfigDto } from '@/components/AutomationsSection';
 
 const CATEGORY_LABELS: Record<string, string> = {
   member_join: 'Arrivées', member_leave: 'Départs', ban: 'Bannissements', unban: 'Débannissements', timeout: 'Exclusions', warn: 'Avertissements',
@@ -17,7 +18,8 @@ const CATEGORY_LABELS: Record<string, string> = {
 };
 
 interface Config {
-  logging: { enabled: boolean; logMessages: boolean; channels: Record<string, string>; ignoredChannelIds: string[]; retentionDays: number; messageRetentionDays: number };
+  logging: { enabled: boolean; logMessages: boolean; channels: Record<string, string>; ignoredChannelIds: string[]; retentionDays: number; messageRetentionDays: number; activityRetentionDays: number; aggregateRetentionDays: number; auditRetentionDays: number };
+  automations: AutomationsConfigDto;
   moderation: { warnExpiryDays: number | null; defaultTimeoutMs: number; dmPerHourPerModerator: number };
 }
 interface Channel { id: string; name: string; type: string }
@@ -92,6 +94,12 @@ export default function ConfigPage() {
           <span className="text-muted">Rétention du contenu des messages (jours)</span>
           <Input className="mt-1 max-w-48" inputMode="numeric" value={logging.messageRetentionDays} disabled={!canWrite} onChange={(e) => setLogging({ ...logging, messageRetentionDays: Number(e.target.value) })} />
         </label>
+        {([['activityRetentionDays', 'Rétention de l’activité détaillée (jours) : messages, vocal, rôles, pseudonymes'], ['aggregateRetentionDays', 'Rétention des statistiques agrégées (jours)'], ['auditRetentionDays', 'Rétention du journal d’audit (jours) : exportez avant la purge si besoin']] as const).map(([k, label]) => (
+          <label key={k} className="block text-sm">
+            <span className="text-muted">{label}</span>
+            <Input className="mt-1 max-w-48" inputMode="numeric" value={logging[k]} disabled={!canWrite} onChange={(e) => setLogging({ ...logging, [k]: Number(e.target.value) })} />
+          </label>
+        ))}
         <div className="grid gap-3 sm:grid-cols-2">
           {Object.entries(CATEGORY_LABELS).map(([key, label]) => (
             <label key={key} className="block text-sm">
@@ -115,6 +123,7 @@ export default function ConfigPage() {
         </div>
         {canWrite && <Button disabled={busy} variant="primary" onClick={() => void save('logging', logging)}>Enregistrer</Button>}
       </section>
+      <AutomationsSection config={data.automations} channels={textChannels} canWrite={canWrite && can('audit.settings')} onSave={(body) => save('automations', body)} busy={busy} />
     </div>
   );
 }
