@@ -25,10 +25,10 @@ export const dmBodySchema = z.object({ content: z.string().trim().min(1).max(200
 export const noteBodySchema = z.object({ content: z.string().trim().min(1).max(2000) });
 
 export const bulkPrepareBodySchema = z.object({
-  action: z.enum(['warn', 'timeout', 'kick', 'ban', 'role.add', 'role.remove']),
+  action: z.enum(['warn', 'timeout', 'kick', 'ban', 'role.add', 'role.remove', 'tag.add', 'tag.remove', 'note.add']),
   targetIds: z.array(snowflake).min(1).max(25),
   params: z
-    .object({ reason: reason.optional(), durationMs: duration.optional(), roleId: snowflake.optional() })
+    .object({ reason: reason.optional(), durationMs: duration.optional(), roleId: snowflake.optional(), tag: z.string().trim().min(1).max(32).optional(), content: z.string().trim().min(1).max(2000).optional() })
     .default({}),
 });
 export const bulkExecuteBodySchema = z.object({ token: z.string().min(10).max(200) });
