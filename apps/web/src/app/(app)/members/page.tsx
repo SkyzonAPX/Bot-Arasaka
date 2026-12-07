@@ -7,6 +7,7 @@ import { useState } from 'react';
 import useSWRInfinite from 'swr/infinite';
 import { BulkBar } from '@/components/BulkBar';
 import { DataTable } from '@/components/DataTable';
+import { SavedViews } from '@/components/SavedViews';
 import { EMPTY_FILTER, filterToParams, MemberSearchBar, type MemberFilterState } from '@/components/MemberSearchBar';
 import { PageHeader } from '@/components/PageHeader';
 import { Avatar } from '@/components/ui/avatar';
@@ -57,7 +58,7 @@ export default function MembersPage() {
       <PageHeader
         title="Membres"
         description="Recherchez, filtrez et ouvrez la fiche d’un membre. Cliquez sur une ligne pour ouvrir son dossier."
-        actions={can('activity.export') && <Button onClick={() => void exportCsv()}><Download className="h-4 w-4" aria-hidden />Exporter (CSV)</Button>}
+        actions={<><SavedViews scope="members" current={filter} onApply={(f) => { setFilter(f); setSelected([]); }} />{can('activity.export') && <Button onClick={() => void exportCsv()}><Download className="h-4 w-4" aria-hidden />Exporter (CSV)</Button>}</>}
       />
       <MemberSearchBar value={filter} onChange={(f) => { setFilter(f); setSelected([]); }} roles={rolesData?.roles ?? []} can={can} />
       {canBulk && <BulkBar selected={selected} can={can} onClear={() => setSelected([])} onDone={() => void mutate()} />}

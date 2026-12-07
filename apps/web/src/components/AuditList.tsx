@@ -2,6 +2,7 @@
 
 import { CalendarDays, Check, Copy, Download, Filter, ListTree, ScrollText, Table2, X } from 'lucide-react';
 import { useState } from 'react';
+import { SavedViews } from '@/components/SavedViews';
 import { toast } from 'sonner';
 import useSWRInfinite from 'swr/infinite';
 import { DiffView } from '@/components/DiffView';
@@ -149,6 +150,7 @@ export function AuditList({ fixed = {} }: { fixed?: Partial<AuditFilters> }) {
               <button type="button" aria-pressed={view === 'table'} aria-label="Tableau" onClick={() => setView('table')} className={cn('rounded p-1.5', view === 'table' ? 'bg-hover text-fg' : 'text-muted hover:text-fg')}><Table2 className="h-4 w-4" /></button>
               <button type="button" aria-pressed={view === 'timeline'} aria-label="Chronologie" onClick={() => setView('timeline')} className={cn('rounded p-1.5', view === 'timeline' ? 'bg-hover text-fg' : 'text-muted hover:text-fg')}><ListTree className="h-4 w-4" /></button>
             </div>
+            {Object.keys(fixed).length === 0 && <SavedViews scope="audit" current={f} onApply={setF} />}
             {can('audit.export') && (
               <>
                 <Button onClick={() => void exportAs('csv')}><Download className="h-4 w-4" aria-hidden />CSV</Button>
