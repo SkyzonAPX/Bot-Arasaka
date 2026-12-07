@@ -1,6 +1,7 @@
 'use client';
 
 import { Search } from 'lucide-react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { EmptyState } from '@/components/EmptyState';
@@ -23,7 +24,10 @@ export default function ModerationPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="font-display text-2xl font-semibold tracking-tight">Modération</h1>
+      <div className="flex items-end justify-between gap-3">
+        <h1 className="font-display text-2xl font-semibold tracking-tight">Modération</h1>
+        {can('sanction.view') && <Link href="/moderation/insights" className="text-sm text-muted hover:text-fg hover:underline">Intelligence de modération →</Link>}
+      </div>
       <section className="space-y-3" aria-label="Trouver un membre">
         <div className="relative max-w-md">
           <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-muted" aria-hidden />
