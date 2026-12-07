@@ -1,5 +1,6 @@
 import {
   BarChart3,
+  LineChart,
   Bot,
   FileClock,
   Gavel,
@@ -39,6 +40,7 @@ export const NAV: NavItem[] = [
   { href: '/sanctions', label: 'Sanctions', icon: ShieldAlert, permission: 'sanction.view', ready: true, group: 'Communauté', shortcut: 's' },
   { href: '/tickets', label: 'Tickets', icon: LifeBuoy, permission: 'ticket.read', ready: true, group: 'Communauté', shortcut: 't' },
   { href: '/messages', label: 'Messages', icon: MessageSquareText, permission: 'messages.manage', ready: true, group: 'Communauté' },
+  { href: '/analytics', label: 'Analytique', icon: LineChart, permission: 'activity.read', ready: true, group: 'Sécurité et suivi' },
   { href: '/audit', label: 'Audit Logs', icon: ScrollText, permission: 'audit.read', ready: true, group: 'Sécurité et suivi', shortcut: 'a' },
   { href: '/staff', label: 'Activité', icon: BarChart3, permission: 'staff.stats', ready: true, group: 'Sécurité et suivi', shortcut: 'p' },
   { href: '/security', label: 'Anti-Raid', icon: ShieldCheck, permission: 'security.read', ready: true, group: 'Sécurité et suivi', shortcut: 'r' },

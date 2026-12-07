@@ -51,3 +51,4 @@ export * from './services/memberHistory';
 export * from './services/moderationInsights';
 export * from './services/globalSearch';
 export * from './services/notifications';
+export * from './services/communityAnalytics';
