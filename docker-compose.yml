@@ -1,4 +1,5 @@
 # Production : docker compose --env-file .env up -d --build
+# Le HTTPS est assuré par un reverse proxy externe (Nginx Proxy Manager) : voir docs/production.md.
 services:
   postgres:
     image: postgres:16
@@ -20,6 +21,9 @@ services:
       context: .
       dockerfile: docker/Dockerfile.server
     restart: unless-stopped
+    # Exposé à l'hôte uniquement (Nginx Proxy Manager → 127.0.0.1:4000, ou réseau Docker partagé : voir docs/production.md).
+    ports:
+      - "127.0.0.1:4000:4000"
     depends_on:
       postgres:
         condition: service_healthy
@@ -49,26 +53,10 @@ services:
       args:
         API_URL: http://server:4000
     restart: unless-stopped
-    depends_on:
-      - server
-
-  caddy:
-    image: caddy:2
-    restart: unless-stopped
     ports:
-      - "80:80"
-      - "443:443"
-    environment:
-      DOMAIN: ${DOMAIN:?}
-    volumes:
-      - ./docker/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
-      - caddy_data:/data
-      - caddy_config:/config
+      - "127.0.0.1:3000:3000"
     depends_on:
-      - web
       - server
 
 volumes:
   arasaka_pg:
-  caddy_data:
-  caddy_config:
