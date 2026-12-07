@@ -41,7 +41,14 @@ export async function schedule(ctx: ServiceContext, input: ScheduleInput): Promi
       },
     });
   } catch (error) {
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002' && input.dedupeKey) return;
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002' && input.dedupeKey) {
+      // Une tâche en attente ou en cours portant cette clé suffit ; une tâche terminée ou en échec est réarmée.
+      await ctx.prisma.scheduledJob.updateMany({
+        where: { dedupeKey: input.dedupeKey, status: { in: ['done', 'failed'] } },
+        data: { status: 'pending', runAt: input.runAt, payload: (input.payload ?? {}), attempts: 0, lastError: null, lockedAt: null },
+      });
+      return;
+    }
     throw error;
   }
 }

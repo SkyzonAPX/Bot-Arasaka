@@ -1,6 +1,7 @@
 import { EVENT_PERMISSIONS, ForbiddenError } from '@arasaka/core';
 import type { FastifyInstance } from 'fastify';
-import { requireSession } from './auth/guard';
+import { SESSION_COOKIE, requireSession } from './auth/guard';
+import { verifySession } from './auth/sessions';
 import type { ApiDeps } from './types';
 
 const REVALIDATE_MS = 60_000;
@@ -31,10 +32,13 @@ export function registerWebSocket(app: FastifyInstance, deps: ApiDeps): void {
 
       // Les droits peuvent être retirés pendant la connexion : revalidation périodique.
       const timer = setInterval(() => {
-        void deps.accessResolver(sessionUserId).then((access) => {
+        void (async () => {
+          const session = await verifySession(deps.ctx.prisma, req.cookies[SESSION_COOKIE] ?? '', deps.ctx.now());
+          if (!session) return void socket.close(4401, 'session terminée');
+          const access = await deps.accessResolver(sessionUserId);
           if (!access.allowed) socket.close(4403, 'accès retiré');
           else grants = access.grants;
-        });
+        })().catch(() => socket.close(4401, 'session invalide'));
       }, REVALIDATE_MS);
       timer.unref();
 

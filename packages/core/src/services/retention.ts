@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { Prisma } from '@prisma/client';
 import type { Actor } from '../actor';
 import type { ServiceContext } from '../context';
 import { NotFoundError, ValidationError } from '../errors';
@@ -33,6 +34,11 @@ export async function purgeExpired(ctx: ServiceContext): Promise<PurgeResult> {
     ctx.prisma.automodHit.deleteMany({ where: { guildId: ctx.guildId, createdAt: { lt: logCutoff } } }),
     ctx.prisma.bulkToken.deleteMany({ where: { guildId: ctx.guildId, expiresAt: { lt: new Date(now - DAY_MS) } } }),
     ctx.prisma.scheduledJob.deleteMany({ where: { guildId: ctx.guildId, status: 'done', createdAt: { lt: new Date(now - 30 * DAY_MS) } } }),
+    // Tickets fermés : messages et transcriptions suivent la durée de rétention des journaux.
+    ctx.prisma.ticketTranscript.deleteMany({ where: { ticket: { guildId: ctx.guildId, status: 'closed', closedAt: { lt: logCutoff } } } }),
+    ctx.prisma.ticketMessage.deleteMany({ where: { ticket: { guildId: ctx.guildId, status: 'closed', closedAt: { lt: logCutoff } } } }),
+    ctx.prisma.poll.deleteMany({ where: { guildId: ctx.guildId, status: 'closed', closedAt: { lt: logCutoff } } }),
+    ctx.prisma.session.deleteMany({ where: { expiresAt: { lt: new Date(now - DAY_MS) } } }),
   ]);
   return { messages: messages.count, logs: logs.count };
 }
@@ -52,6 +58,8 @@ export async function eraseMemberData(ctx: ServiceContext, actor: Actor, userId:
 
   const g = ctx.guildId;
   const ref = hashUserId(g, userId);
+  const active = await ctx.prisma.sanction.count({ where: { guildId: g, targetId: userId, status: 'ACTIVE', type: { notIn: ['WARN', 'KICK', 'UNBAN', 'SOFTBAN', 'PURGE'] } } });
+  if (active > 0) throw new ValidationError('Ce membre a une sanction active : levez-la (ou attendez son expiration) avant l’effacement.');
   const known =
     (await ctx.prisma.memberProfile.count({ where: { guildId: g, userId } })) +
     (await ctx.prisma.sanction.count({ where: { guildId: g, targetId: userId } })) +
@@ -70,15 +78,19 @@ export async function eraseMemberData(ctx: ServiceContext, actor: Actor, userId:
     ctx.prisma.modCase.updateMany({ where: { guildId: g, targetId: userId }, data: { targetId: ref } }),
     ctx.prisma.logEntry.updateMany({ where: { guildId: g, targetId: userId }, data: { targetId: ref, summary: `[${ERASED}]`, data: {} } }),
     ctx.prisma.logEntry.updateMany({ where: { guildId: g, actorId: userId }, data: { actorId: ref, summary: `[${ERASED}]`, data: {} } }),
-    ctx.prisma.auditLog.updateMany({ where: { guildId: g, targetId: userId }, data: { targetId: ref, before: undefined, after: undefined } }),
+    ctx.prisma.auditLog.updateMany({ where: { guildId: g, targetId: userId }, data: { targetId: ref, before: Prisma.DbNull, after: Prisma.DbNull, meta: Prisma.DbNull } }),
     ctx.prisma.automodHit.updateMany({ where: { guildId: g, userId }, data: { userId: ref } }),
     ctx.prisma.pollVote.deleteMany({ where: { userId, poll: { guildId: g } } }),
     ctx.prisma.ticketParticipant.deleteMany({ where: { userId, ticket: { guildId: g } } }),
     ctx.prisma.ticketMessage.updateMany({ where: { authorId: userId, ticket: { guildId: g } }, data: { authorId: ref, authorName: ERASED, content: `[${ERASED}]` } }),
     ctx.prisma.ticket.updateMany({ where: { guildId: g, openerId: userId }, data: { openerId: ref, subject: null } }),
   ]);
-  // Les transcriptions déjà figées contiennent le texte d'origine : on les supprime pour les tickets de la personne.
-  await ctx.prisma.ticketTranscript.deleteMany({ where: { ticket: { guildId: g, openerId: ref } } });
+  // Les transcriptions figées contiennent le texte d'origine : on supprime celles des tickets où la personne apparaît.
+  await ctx.prisma.ticketTranscript.deleteMany({
+    where: { ticket: { guildId: g, OR: [{ openerId: ref }, { messages: { some: { authorId: ref } } }] } },
+  });
+  await ctx.prisma.auditLog.updateMany({ where: { guildId: g, actorId: userId }, data: { actorId: ref } });
+  await ctx.prisma.user.updateMany({ where: { id: userId }, data: { username: ERASED, globalName: null, avatar: null } });
 
   // Trace d'audit non nominative : seule la référence hachée est conservée.
   await audit(ctx, { actor, action: 'privacy.erase', targetId: ref, meta: { ref } });

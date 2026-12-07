@@ -165,3 +165,30 @@ describe('consultation', () => {
     expect((await tickets.listTickets(ctx, staff, {}, { page: 0, pageSize: 10 })).items[0]?.subject).toBe('Secret');
   });
 });
+
+describe('correctifs de revue', () => {
+  it('une double ouverture simultanée ne crée qu’un ticket', async () => {
+    const { ctx, cat, gw } = await setup();
+    const res = await Promise.allSettled([tickets.openTicket(ctx, 'alice', cat.id), tickets.openTicket(ctx, 'alice', cat.id)]);
+    expect(res.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+    expect(gw.callsTo('createPrivateChannel')).toHaveLength(1);
+  });
+
+  it('deux fermetures simultanées : une seule réussit', async () => {
+    const { ctx, cat } = await setup();
+    const { ticket } = await tickets.openTicket(ctx, 'alice', cat.id);
+    const res = await Promise.allSettled([tickets.close(ctx, staff, ticket.id), tickets.close(ctx, staff, ticket.id)]);
+    expect(res.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+  });
+
+  it('la lecture d’un ticket est réservée au staff de sa catégorie', async () => {
+    const { ctx, cat } = await setup(ALL_PERMISSIONS, ['r-staff']);
+    const { ticket } = await tickets.openTicket(ctx, 'alice', cat.id);
+    await tickets.close(ctx, staff, ticket.id);
+    const readerCtx = makeCtx(['member.view', 'ticket.read']).ctx;
+    const outsider: Actor = { source: 'dashboard', discordUserId: 'outsider' };
+    await expect(tickets.getTicket(readerCtx, outsider, ticket.id)).rejects.toBeInstanceOf(ForbiddenError);
+    await expect(tickets.getTranscriptHtml(readerCtx, outsider, ticket.id)).rejects.toBeInstanceOf(ForbiddenError);
+    expect((await tickets.getTicket(readerCtx, staff, ticket.id)).id).toBe(ticket.id);
+  });
+});

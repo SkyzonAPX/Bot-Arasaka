@@ -134,3 +134,16 @@ describe('annonces programmées', () => {
     expect(gw.callsTo('sendMessage')).toHaveLength(0);
   });
 });
+
+describe('réarmement des tâches', () => {
+  it('une clé de dédoublonnage déjà terminée est réarmée', async () => {
+    const { ctx } = makeCtx();
+    const { schedule } = await import('../../src/services/scheduler');
+    await schedule(ctx, { type: 'message.send', runAt: new Date('2026-03-01T13:00:00Z'), payload: { id: 'x' }, dedupeKey: 'k1' });
+    await db.prisma.scheduledJob.updateMany({ where: { dedupeKey: 'k1' }, data: { status: 'done' } });
+    await schedule(ctx, { type: 'message.send', runAt: new Date('2026-03-02T13:00:00Z'), payload: { id: 'x' }, dedupeKey: 'k1' });
+    const job = await db.prisma.scheduledJob.findFirstOrThrow({ where: { dedupeKey: 'k1' } });
+    expect(job.status).toBe('pending');
+    expect(job.runAt.toISOString()).toBe('2026-03-02T13:00:00.000Z');
+  });
+});

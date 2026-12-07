@@ -86,3 +86,19 @@ describe('eraseMemberData', () => {
     expect((await db.prisma.messageLog.findFirstOrThrow()).content).toBe('secret');
   });
 });
+
+describe('correctifs de revue', () => {
+  it('refuse l’effacement d’un membre ayant une sanction active', async () => {
+    await db.prisma.sanction.create({ data: { guildId: 'g1', caseNumber: 1, type: 'BAN', status: 'ACTIVE', targetId: U, moderatorId: 'admin', source: 'dashboard' } });
+    await expect(retention.eraseMemberData(makeCtx(), admin, U)).rejects.toThrow(/sanction active/);
+  });
+
+  it('vide before/after/meta des entrées d’audit visant le membre', async () => {
+    await msg('m1', daysAgo(1));
+    await db.prisma.auditLog.create({ data: { guildId: 'g1', actorId: 'admin', source: 'dashboard', action: 'x', targetId: U, before: { name: 'Alice' }, meta: { userId: U } } });
+    await retention.eraseMemberData(makeCtx(), admin, U);
+    const row = await db.prisma.auditLog.findFirstOrThrow({ where: { action: 'x' } });
+    expect(JSON.stringify(row)).not.toContain('Alice');
+    expect(JSON.stringify(row)).not.toContain(U);
+  });
+});

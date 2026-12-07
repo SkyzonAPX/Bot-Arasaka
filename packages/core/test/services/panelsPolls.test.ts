@@ -31,8 +31,10 @@ function makeCtx(grants: readonly PermissionKey[] = ALL_PERMISSIONS) {
       { id: 'r-admin', name: 'Admin', position: 7, permissions: ['Administrator'] },
       { id: 'r-above', name: 'Dessus', position: 60 },
       { id: 'r-managed', name: 'Intégration', position: 4, managed: true },
+      { id: 'r-staff', name: 'Staff', position: 40 },
+      { id: 'r-low', name: 'Bas', position: 1 },
     ],
-    members: [{ id: 'owner' }, { id: 'bot', roleIds: ['r-bot'], isBot: true }, { id: 'admin' }, { id: 'u1' }, { id: 'u2' }],
+    members: [{ id: 'owner' }, { id: 'bot', roleIds: ['r-bot'], isBot: true }, { id: 'admin', roleIds: ['r-staff'] }, { id: 'u1' }, { id: 'u2' }],
   });
   const ctx: ServiceContext = {
     prisma: db.prisma, gateway: gw, bus: new EventBus(), logger: createLogger('silent'), guildId: 'g1', ownerIds: [],
@@ -86,6 +88,15 @@ describe('panneaux de rôles', () => {
     await panels.setPanelSelection(ctx, 'u1', panel.id, ['r-fun', 'r-news']);
     await panels.setPanelSelection(ctx, 'u1', panel.id, ['r-news']);
     expect((await gw.getMember('u1'))?.roleIds.sort()).toEqual(['r-news']);
+  });
+});
+
+describe('panneaux : hiérarchie de l’acteur', () => {
+  it('refuse un rôle au-dessus du rôle le plus haut de l’acteur', async () => {
+    const { ctx, gw } = makeCtx();
+    await gw.removeRole('admin', 'r-staff');
+    await gw.addRole('admin', 'r-low');
+    await expect(panels.createRolePanel(ctx, actor, { channelId: CH, mode: 'buttons', roles: [{ roleId: 'r-fun', label: 'Jeux' }] })).rejects.toBeInstanceOf(ValidationError);
   });
 });
 

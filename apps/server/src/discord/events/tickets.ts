@@ -18,16 +18,17 @@ export function registerTicketEvents(client: Client, ctx: ServiceContext): void 
 
 async function handleButton(i: ButtonInteraction, ctx: ServiceContext): Promise<void> {
   const [, action, id, extra] = i.customId.split(':');
-  const reply = (content: string) => i.reply({ content, flags: MessageFlags.Ephemeral });
+  // Accusé de réception immédiat : la création de salon peut dépasser les 3 s imposées par Discord.
+  await i.deferReply({ flags: MessageFlags.Ephemeral });
+  const reply = (content: string) => i.editReply(content).catch(() => undefined);
   try {
     if (!id) return void (await reply('Bouton invalide.'));
     if (action === 'open') {
       const { channelId } = await openTicket(ctx, i.user.id, id);
       await reply(`Votre ticket est ouvert : <#${channelId}>`);
     } else if (action === 'close') {
-      await i.deferReply({ flags: MessageFlags.Ephemeral });
       await close(ctx, { source: 'discord', discordUserId: i.user.id }, id);
-      await i.editReply('Ticket fermé.').catch(() => undefined);
+      await reply('Ticket fermé.');
     } else if (action === 'rate') {
       await rate(ctx, id, i.user.id, Number(extra));
       await reply('Merci pour votre avis !');
@@ -35,7 +36,6 @@ async function handleButton(i: ButtonInteraction, ctx: ServiceContext): Promise<
   } catch (error) {
     const message = error instanceof AppError ? error.message : 'Une erreur est survenue.';
     if (!(error instanceof AppError)) ctx.logger.error({ err: error }, 'bouton de ticket');
-    if (i.deferred || i.replied) await i.editReply(message).catch(() => undefined);
-    else await reply(message).catch(() => undefined);
+    await reply(message);
   }
 }

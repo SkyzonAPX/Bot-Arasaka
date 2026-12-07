@@ -35,6 +35,19 @@ async function nextTicketNumber(ctx: ServiceContext): Promise<number> {
   return row.ticketCounter;
 }
 
+/** Verrou par membre : deux ouvertures simultanées (double clic) ne créent qu'un ticket. */
+const openLocks = new Map<string, Promise<unknown>>();
+async function withUserLock<T>(userId: string, fn: () => Promise<T>): Promise<T> {
+  const previous = openLocks.get(userId) ?? Promise.resolve();
+  const run = previous.catch(() => undefined).then(fn);
+  openLocks.set(userId, run);
+  try {
+    return await run;
+  } finally {
+    if (openLocks.get(userId) === run) openLocks.delete(userId);
+  }
+}
+
 async function getTicketOrThrow(ctx: ServiceContext, id: string) {
   const ticket = await ctx.prisma.ticket.findFirst({ where: { id, guildId: ctx.guildId }, include: { category: true } });
   if (!ticket) throw new NotFoundError('Ticket introuvable.');
@@ -48,6 +61,17 @@ async function assertCategoryStaff(ctx: ServiceContext, actor: Actor, category: 
   const member = await ctx.gateway.getMember(actor.discordUserId);
   const ok = member?.isOwner || member?.roleIds.some((r) => category.staffRoleIds.includes(r));
   if (!ok) throw new ForbiddenError('Seul le staff de cette catégorie peut effectuer cette action.');
+}
+
+/** Lecture : si la catégorie définit des rôles staff, seuls ces rôles (ou les gestionnaires d'accès) voient le contenu. */
+async function assertCategoryReader(ctx: ServiceContext, actor: Actor, category: TicketCategory): Promise<void> {
+  await requirePermission(ctx, actor, 'ticket.read');
+  if (category.staffRoleIds.length === 0 || actor.source === 'system') return;
+  if ((await ctx.grantsFor(actor)).has('access.manage')) return;
+  const member = await ctx.gateway.getMember(actor.discordUserId);
+  if (!(member?.isOwner || member?.roleIds.some((r) => category.staffRoleIds.includes(r)))) {
+    throw new ForbiddenError('Ce ticket est réservé au staff de sa catégorie.');
+  }
 }
 
 // ---------- catégories ----------
@@ -141,7 +165,11 @@ export interface OpenResult {
 }
 
 /** Ouvre un ticket pour un membre (action initiée par le membre lui-même, sans permission de staff). */
-export async function openTicket(ctx: ServiceContext, userId: string, categoryId: string, subject?: string): Promise<OpenResult> {
+export function openTicket(ctx: ServiceContext, userId: string, categoryId: string, subject?: string): Promise<OpenResult> {
+  return withUserLock(userId, () => openTicketUnlocked(ctx, userId, categoryId, subject));
+}
+
+async function openTicketUnlocked(ctx: ServiceContext, userId: string, categoryId: string, subject?: string): Promise<OpenResult> {
   await assertEnabled(ctx);
   const cfg = await loadModuleConfig(ctx, 'tickets');
   const category = await ctx.prisma.ticketCategory.findFirst({ where: { id: categoryId, guildId: ctx.guildId } });
@@ -262,12 +290,20 @@ export async function close(ctx: ServiceContext, actor: Actor, ticketId: string,
   const cleanReason = reason?.trim().slice(0, 300) || undefined;
 
   // La transcription est enregistrée AVANT la suppression du salon.
-  const html = await buildTranscript(ctx, ticketId);
-  await ctx.prisma.ticketTranscript.upsert({ where: { ticketId }, create: { ticketId, html, createdAt: ctx.now() }, update: { html } });
-  const updated = await ctx.prisma.ticket.update({
-    where: { id: ticketId },
-    data: { status: 'closed', closedAt: ctx.now(), closedBy: actor.discordUserId, closeReason: cleanReason ?? null, channelId: null },
-  });
+  const claim = await ctx.prisma.ticket.updateMany({ where: { id: ticketId, status: 'open' }, data: { status: 'closing' } });
+  if (claim.count === 0) throw new ValidationError('Ce ticket est déjà fermé.');
+  let updated: Ticket;
+  try {
+    const html = await buildTranscript(ctx, ticketId);
+    await ctx.prisma.ticketTranscript.upsert({ where: { ticketId }, create: { ticketId, html, createdAt: ctx.now() }, update: { html } });
+    updated = await ctx.prisma.ticket.update({
+      where: { id: ticketId },
+      data: { status: 'closed', closedAt: ctx.now(), closedBy: actor.discordUserId, closeReason: cleanReason ?? null, channelId: null },
+    });
+  } catch (error) {
+    await ctx.prisma.ticket.updateMany({ where: { id: ticketId, status: 'closing' }, data: { status: 'open' } });
+    throw error;
+  }
   if (ticket.channelId) {
     try {
       await ctx.gateway.deleteChannel(ticket.channelId, `Ticket n°${ticket.number} fermé`);
@@ -306,6 +342,14 @@ export async function reopen(ctx: ServiceContext, actor: Actor, ticketId: string
     { name: `ticket-${String(ticket.number).padStart(4, '0')}`, parentId: ticket.category.parentChannelId ?? undefined, userIds: [ticket.openerId, ...participants.map((p) => p.userId)], roleIds: ticket.category.staffRoleIds },
     `Réouverture du ticket n°${ticket.number}`,
   );
+  await ctx.gateway
+    .sendMessage(channel.id, {
+      content: `<@${ticket.openerId}>`,
+      allowMentions: { users: [ticket.openerId] },
+      embeds: [{ title: `Ticket n°${ticket.number} rouvert`, description: 'Ce ticket a été rouvert par le staff.', color: 0xc8102e }],
+      components: [{ type: 1, components: [{ type: 2, style: 4, label: 'Fermer le ticket', custom_id: ticketButtonId.close(ticketId) }] }],
+    })
+    .catch(() => undefined);
   const updated = await ctx.prisma.ticket.update({ where: { id: ticketId }, data: { status: 'open', channelId: channel.id, closedAt: null, closedBy: null, closeReason: null } });
   await audit(ctx, { actor, action: 'ticket.reopen', targetId: ticketId });
   await emitUpdate(ctx, ticketId, 'open');
@@ -359,13 +403,15 @@ export async function getTicket(ctx: ServiceContext, actor: Actor, ticketId: str
     include: { category: true, participants: true, rating: true, messages: { orderBy: { createdAt: 'asc' }, take: 500 } },
   });
   if (!ticket) throw new NotFoundError('Ticket introuvable.');
+  await assertCategoryReader(ctx, actor, ticket.category);
   return ticket;
 }
 
 export async function getTranscriptHtml(ctx: ServiceContext, actor: Actor, ticketId: string): Promise<string> {
   await requirePermission(ctx, actor, 'ticket.read');
-  const t = await ctx.prisma.ticketTranscript.findFirst({ where: { ticketId, ticket: { guildId: ctx.guildId } } });
+  const t = await ctx.prisma.ticketTranscript.findFirst({ where: { ticketId, ticket: { guildId: ctx.guildId } }, include: { ticket: { include: { category: true } } } });
   if (!t) throw new NotFoundError('Aucune transcription pour ce ticket.');
+  await assertCategoryReader(ctx, actor, t.ticket.category);
   await audit(ctx, { actor, action: 'ticket.transcript.read', targetId: ticketId });
   return t.html;
 }

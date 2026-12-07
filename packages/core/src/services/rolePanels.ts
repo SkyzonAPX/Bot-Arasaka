@@ -15,10 +15,12 @@ export const panelButtonId = (panelId: string, roleId: string) => `rolepanel:${p
 export const panelMenuId = (panelId: string) => `rolepanel:${panelId}`;
 
 /** Un rôle ne peut être proposé en libre-service que s'il est inoffensif et attribuable par le bot. */
+const EXTRA_SENSITIVE = ['ManageMessages', 'ManageNicknames', 'MoveMembers', 'MuteMembers', 'DeafenMembers', 'ManageThreads', 'ManageEvents', 'ViewAuditLog', 'ManageGuildExpressions'];
+
 async function assertAssignable(ctx: ServiceContext, role: GatewayRole | undefined, roleId: string): Promise<GatewayRole> {
   if (!role) throw new ValidationError(`Le rôle ${roleId} n’existe pas sur le serveur.`);
   if (role.managed) throw new ValidationError(`Le rôle « ${role.name} » est géré par une intégration et ne peut pas être attribué.`);
-  const danger = dangerousPermissions(role.permissions);
+  const danger = [...dangerousPermissions(role.permissions), ...role.permissions.filter((p) => EXTRA_SENSITIVE.includes(p))];
   if (danger.length > 0) throw new ValidationError(`Le rôle « ${role.name} » possède des permissions dangereuses (${danger.join(', ')}) : il ne peut pas être proposé en libre-service.`);
   const bot = await ctx.gateway.getBotMember();
   if (role.position >= bot.highestRolePosition) throw new ValidationError(`Le rôle « ${role.name} » est au-dessus du rôle du bot.`);
@@ -37,8 +39,12 @@ export async function createRolePanel(
   const title = (input.title?.trim() || 'Choisissez vos rôles').slice(0, 100);
   const known = new Map((await ctx.gateway.listRoles()).map((r) => [r.id, r]));
   const roles: PanelRole[] = [];
+  const me = await ctx.gateway.getMember(actor.discordUserId);
   for (const r of input.roles) {
     const role = await assertAssignable(ctx, known.get(r.roleId), r.roleId);
+    if (me && !me.isOwner && role.position >= me.highestRolePosition) {
+      throw new ValidationError(`Le rôle « ${role.name} » est au-dessus (ou égal) à votre rôle le plus haut.`);
+    }
     const label = (r.label.trim() || role.name).slice(0, 80);
     roles.push({ roleId: r.roleId, label });
   }

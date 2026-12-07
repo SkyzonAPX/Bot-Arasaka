@@ -70,8 +70,13 @@ async function messagesEnabled(ctx: ServiceContext, channelId: string): Promise<
 }
 
 /** Conserve un message envoyé. Sans effet si le module est désactivé ou le salon exempté. */
+/** Les salons de tickets sont privés : leur contenu n'est jamais copié dans le journal des messages. */
+async function isTicketChannel(ctx: ServiceContext, channelId: string): Promise<boolean> {
+  return (await ctx.prisma.ticket.count({ where: { guildId: ctx.guildId, channelId, status: 'open' } })) > 0;
+}
+
 export async function recordMessageCreate(ctx: ServiceContext, msg: MessageSnapshot): Promise<void> {
-  if (msg.isBot || !msg.content || !(await messagesEnabled(ctx, msg.channelId))) return;
+  if (msg.isBot || !msg.content || !(await messagesEnabled(ctx, msg.channelId)) || (await isTicketChannel(ctx, msg.channelId))) return;
   await ctx.prisma.messageLog.upsert({
     where: { guildId_messageId: { guildId: ctx.guildId, messageId: msg.messageId } },
     create: { guildId: ctx.guildId, messageId: msg.messageId, channelId: msg.channelId, authorId: msg.authorId, content: msg.content, createdAt: ctx.now() },
