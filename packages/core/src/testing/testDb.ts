@@ -31,7 +31,7 @@ export async function createTestDb(): Promise<TestDb> {
 
   const prismaCli = require.resolve('prisma/build/index.js');
   execFileSync(process.execPath, [prismaCli, 'migrate', 'deploy', '--schema', schemaPath], {
-    env: { ...process.env, DATABASE_URL: url },
+    env: { ...process.env, DATABASE_URL: url, PRISMA_SCHEMA_DISABLE_ADVISORY_LOCK: '1' },
     stdio: 'pipe',
   });
 

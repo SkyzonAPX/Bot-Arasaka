@@ -39,7 +39,7 @@ export const NAV: NavItem[] = [
   { href: '/tickets', label: 'Tickets et support', icon: LifeBuoy, permission: 'ticket.read', ready: false },
   { href: '/messages', label: 'Messages', icon: MessageSquareText, permission: 'messages.manage', ready: false },
   { href: '/config', label: 'Configuration', icon: Settings, permission: 'config.read', ready: true },
-  { href: '/access', label: 'Accès au dashboard', icon: KeyRound, permission: 'access.manage', ready: false },
+  { href: '/access', label: 'Accès au dashboard', icon: KeyRound, permission: 'access.manage', ready: true },
   { href: '/settings', label: 'Paramètres du bot', icon: Activity, permission: 'bot.settings', ready: true },
 ];
 
