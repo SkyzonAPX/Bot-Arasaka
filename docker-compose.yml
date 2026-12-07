@@ -24,6 +24,7 @@ services:
     # Exposé à l'hôte uniquement (Nginx Proxy Manager → 127.0.0.1:4000, ou réseau Docker partagé : voir docs/production.md).
     ports:
       - "127.0.0.1:4000:4000"
+    networks: [default, proxy]
     depends_on:
       postgres:
         condition: service_healthy
@@ -55,8 +56,15 @@ services:
     restart: unless-stopped
     ports:
       - "127.0.0.1:3000:3000"
+    networks: [default, proxy]
     depends_on:
       - server
+
+networks:
+  # Réseau de Nginx Proxy Manager : NPM joint `web:3000` et `server:4000` par leur nom.
+  proxy:
+    external: true
+    name: nginx-proxy-manager_default
 
 volumes:
   arasaka_pg:
