@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { automodConfigSchema } from './automod';
 
 export const warnThresholdSchema = z.object({
   /** Nombre d'avertissements actifs qui déclenche l'action. */
@@ -109,6 +110,7 @@ export const MODULE_SCHEMAS = {
   logging: loggingConfigSchema,
   bot: botConfigSchema,
   roles: rolesConfigSchema,
+  automod: automodConfigSchema,
 } as const;
 export type ModuleName = keyof typeof MODULE_SCHEMAS;
 export const MODULE_NAMES = Object.keys(MODULE_SCHEMAS) as ModuleName[];

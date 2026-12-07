@@ -58,3 +58,22 @@ describe('routes logs et configuration', () => {
     expect(unknown.statusCode).toBe(400);
   });
 });
+
+describe('routes automodération', () => {
+  it('un Modérateur ne peut pas créer de règle (403) mais peut lire', async () => {
+    const headers = await session('dmod');
+    const create = await h.app.inject({ method: 'POST', url: '/api/v1/automod/rules', headers, payload: { name: 'x', type: 'length' } });
+    expect(create.statusCode).toBe(403);
+    const list = await h.app.inject({ method: 'GET', url: '/api/v1/automod/rules', headers });
+    expect(list.statusCode).toBe(200);
+  });
+
+  it('un Administrateur crée une règle (simulation) ; regex dangereuse → 400', async () => {
+    const headers = await session('dadmin');
+    const ok = await h.app.inject({ method: 'POST', url: '/api/v1/automod/rules', headers, payload: { name: 'long', type: 'length', config: { maxLength: 800 } } });
+    expect(ok.statusCode).toBe(201);
+    expect(ok.json<{ simulate: boolean; enabled: boolean }>()).toMatchObject({ simulate: true, enabled: false });
+    const evil = await h.app.inject({ method: 'POST', url: '/api/v1/automod/rules', headers, payload: { name: 'evil', type: 'blacklist', config: { regex: ['(a+)+$'] } } });
+    expect(evil.statusCode).toBe(400);
+  });
+});

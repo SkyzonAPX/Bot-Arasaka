@@ -216,6 +216,15 @@ export class FakeGateway implements DiscordGateway {
     return Promise.resolve(count);
   }
 
+  readonly deletedMessages = new Set<string>();
+
+  deleteMessage(channelId: string, messageId: string, reason?: string): Promise<boolean> {
+    this.enter('deleteMessage', [channelId, messageId, reason]);
+    if (this.deletedMessages.has(messageId)) return Promise.resolve(false);
+    this.deletedMessages.add(messageId);
+    return Promise.resolve(true);
+  }
+
   setChannelLock(channelId: string, locked: boolean, reason?: string): Promise<void> {
     this.enter('setChannelLock', [channelId, locked, reason]);
     if (locked) this.locked.add(channelId);

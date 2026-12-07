@@ -230,6 +230,18 @@ export class DiscordJsGateway implements DiscordGateway {
     return deleted.size;
   }
 
+  async deleteMessage(channelId: string, messageId: string, reason?: string): Promise<boolean> {
+    const channel = await this.textChannel(channelId);
+    try {
+      await channel.messages.delete(messageId);
+      void reason;
+      return true;
+    } catch (error) {
+      if ((error as { code?: number }).code === 10008) return false;
+      throw new DiscordFailureError('Suppression du message impossible.', error);
+    }
+  }
+
   async setChannelLock(channelId: string, locked: boolean, reason?: string): Promise<void> {
     const channel = await call(() => this.client.channels.fetch(channelId));
     if (!channel || !('permissionOverwrites' in channel)) throw new DiscordFailureError('Salon introuvable.');

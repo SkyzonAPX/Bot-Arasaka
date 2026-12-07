@@ -96,6 +96,8 @@ export interface DiscordGateway {
 
   /** Renvoie le nombre de messages supprimés. */
   purgeMessages(channelId: string, count: number, options?: { userId?: string }): Promise<number>;
+  /** Supprime un message ; `false` s'il n'existe déjà plus (jamais d'exception pour ce cas). */
+  deleteMessage(channelId: string, messageId: string, reason?: string): Promise<boolean>;
   setChannelLock(channelId: string, locked: boolean, reason?: string): Promise<void>;
   setSlowmode(channelId: string, seconds: number, reason?: string): Promise<void>;
 

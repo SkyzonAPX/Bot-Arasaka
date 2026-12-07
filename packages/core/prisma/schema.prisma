@@ -280,3 +280,43 @@ model MessageLog {
   @@index([guildId, createdAt])
   @@index([guildId, authorId])
 }
+
+model AutomodRule {
+  id               String   @id @default(cuid())
+  guildId          String
+  name             String
+  type             String
+  enabled          Boolean  @default(false)
+  /// Simulation : la règle journalise ses détections sans agir.
+  simulate         Boolean  @default(true)
+  config           Json     @default("{}")
+  actions          Json     @default("[]")
+  exemptRoleIds    String[]
+  exemptUserIds    String[]
+  exemptChannelIds String[]
+  createdBy        String
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  hits             AutomodHit[]
+
+  @@index([guildId, enabled])
+}
+
+model AutomodHit {
+  id           String      @id @default(cuid())
+  guildId      String
+  ruleId       String?
+  rule         AutomodRule? @relation(fields: [ruleId], references: [id], onDelete: SetNull)
+  ruleName     String
+  ruleType     String
+  userId       String
+  channelId    String
+  messageId    String?
+  reason       String
+  simulated    Boolean
+  actionsTaken Json        @default("[]")
+  createdAt    DateTime    @default(now())
+
+  @@index([guildId, createdAt])
+  @@index([guildId, userId])
+}
