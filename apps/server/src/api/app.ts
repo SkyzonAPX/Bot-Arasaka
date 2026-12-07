@@ -1,0 +1,27 @@
+import Fastify, { type FastifyBaseLogger, type FastifyInstance } from 'fastify';
+import { randomUUID } from 'node:crypto';
+import { registerErrorHandling } from './plugins/errors';
+import { registerSecurity } from './plugins/security';
+import { registerAuthRoutes } from './routes/auth';
+import { registerMeRoutes } from './routes/me';
+import type { ApiDeps } from './types';
+
+/** Construit l'application Fastify. Les routes métier sont ajoutées par `registerRoutes` des tâches suivantes. */
+export function buildApp(deps: ApiDeps): FastifyInstance {
+  const app = Fastify({
+    loggerInstance: deps.ctx.logger as unknown as FastifyBaseLogger,
+    genReqId: () => randomUUID(),
+    trustProxy: true,
+  });
+  app.addHook('onSend', (req, reply, _payload, done) => {
+    void reply.header('x-request-id', req.id);
+    done();
+  });
+  registerErrorHandling(app);
+  void app.register(async (instance) => {
+    await registerSecurity(instance, deps.config);
+    registerAuthRoutes(instance, deps);
+    registerMeRoutes(instance, deps);
+  });
+  return app;
+}

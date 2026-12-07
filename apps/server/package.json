@@ -10,6 +10,11 @@
   },
   "dependencies": {
     "@arasaka/core": "workspace:*",
-    "@arasaka/shared": "workspace:*"
+    "@arasaka/shared": "workspace:*",
+    "@fastify/cookie": "^11.1.5",
+    "@fastify/helmet": "^13.2.1",
+    "@fastify/rate-limit": "^11.3.0",
+    "fastify": "^5.12.8",
+    "zod": "^4.6.7"
   }
 }

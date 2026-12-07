@@ -1,6 +1,6 @@
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { nextCaseNumber } from '../src/db';
-import { createTestDb } from './helpers/testDb';
+import { createTestDb } from '../src/testing/testDb';
 
 const db = await createTestDb();
 

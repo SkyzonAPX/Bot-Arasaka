@@ -7,7 +7,7 @@ import { audit, requirePermission } from '../../src/services/audit';
 import { FakeGateway } from '../../src/testing/FakeGateway';
 import type { ServiceContext } from '../../src/context';
 import type { PermissionKey } from '../../src/permissions';
-import { createTestDb } from '../helpers/testDb';
+import { createTestDb } from '../../src/testing/testDb';
 
 const db = await createTestDb();
 afterAll(() => db.close());
