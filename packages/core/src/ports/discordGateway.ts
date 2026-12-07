@@ -83,6 +83,7 @@ export interface DiscordGateway {
   getMember(userId: string): Promise<GatewayMember | null>;
   listMembers(options: { query?: string; limit: number }): Promise<GatewayMember[]>;
 
+  isBanned(userId: string): Promise<boolean>;
   banMember(userId: string, options: { reason?: string; deleteMessageSeconds?: number }): Promise<void>;
   unbanMember(userId: string, reason?: string): Promise<void>;
   kickMember(userId: string, reason?: string): Promise<void>;

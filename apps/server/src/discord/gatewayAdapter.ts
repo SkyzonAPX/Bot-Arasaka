@@ -161,6 +161,17 @@ export class DiscordJsGateway implements DiscordGateway {
     return [...found.values()].map((m) => this.mapMember(m, g.ownerId));
   }
 
+  async isBanned(userId: string): Promise<boolean> {
+    const g = await this.guild();
+    try {
+      await g.bans.fetch({ user: userId, force: true });
+      return true;
+    } catch (error) {
+      if (isUnknown(error, 10026)) return false;
+      return wrapError(error);
+    }
+  }
+
   async banMember(userId: string, options: { reason?: string; deleteMessageSeconds?: number }): Promise<void> {
     const g = await this.guild();
     await call(() => g.members.ban(userId, { reason: options.reason, deleteMessageSeconds: options.deleteMessageSeconds }));

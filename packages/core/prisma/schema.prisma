@@ -149,6 +149,8 @@ model Sanction {
   modCase         ModCase?       @relation(fields: [caseId], references: [id], onDelete: SetNull)
   revertedBy      String?
   revertedAt      DateTime?
+  /// Données propres au type (roleId, channelId, messages supprimés…).
+  meta            Json?
   createdAt       DateTime       @default(now())
   events          SanctionEvent[]
 

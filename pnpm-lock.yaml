@@ -319,6 +319,9 @@ importers:
 
   packages/core:
     dependencies:
+      '@arasaka/shared':
+        specifier: workspace:*
+        version: link:../shared
       '@prisma/client':
         specifier: 6.19.3
         version: 6.19.3(prisma@6.19.3(typescript@5.9.3))(typescript@5.9.3)

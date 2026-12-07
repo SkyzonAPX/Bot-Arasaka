@@ -17,3 +17,6 @@ export type { AuditEntry } from './services/audit';
 export * from './services/access';
 export * from './services/scheduler';
 export { EVENT_PERMISSIONS } from './events/types';
+export * from './services/sanctions';
+export * from './services/cases';
+export * from './services/moderationConfig';

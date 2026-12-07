@@ -150,6 +150,11 @@ export class FakeGateway implements DiscordGateway {
     return Promise.resolve(all.slice(0, options.limit));
   }
 
+  isBanned(userId: string): Promise<boolean> {
+    this.enter('isBanned', [userId]);
+    return Promise.resolve(this.bans.has(userId));
+  }
+
   banMember(userId: string, options: { reason?: string; deleteMessageSeconds?: number }): Promise<void> {
     this.enter('banMember', [userId, options]);
     this.bans.add(userId);

@@ -15,6 +15,7 @@
     "postinstall": "prisma generate --schema prisma/schema.prisma"
   },
   "dependencies": {
+    "@arasaka/shared": "workspace:*",
     "@prisma/client": "6.19.3",
     "pino": "^10.4.0",
     "zod": "^4.6.7"
