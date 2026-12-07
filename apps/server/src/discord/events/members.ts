@@ -1,0 +1,30 @@
+import { recordMemberJoin, recordMemberLeave, syncMember, type ServiceContext } from '@arasaka/core';
+import { Events, type Client } from 'discord.js';
+
+/** Maintient `MemberProfile` à jour à partir des événements Discord. */
+export function registerMemberEvents(client: Client, ctx: ServiceContext): void {
+  const guard = (label: string, fn: () => Promise<void>) => {
+    fn().catch((error: unknown) => ctx.logger.error({ err: error }, `événement ${label} non traité`));
+  };
+
+  client.on(Events.GuildMemberAdd, (member) => {
+    if (member.guild.id !== ctx.guildId) return;
+    guard('arrivée', async () => {
+      const live = await ctx.gateway.getMember(member.id);
+      if (live) await recordMemberJoin(ctx, live);
+    });
+  });
+
+  client.on(Events.GuildMemberRemove, (member) => {
+    if (member.guild.id !== ctx.guildId) return;
+    guard('départ', () => recordMemberLeave(ctx, member.id, member.user.username));
+  });
+
+  client.on(Events.GuildMemberUpdate, (_old, member) => {
+    if (member.guild.id !== ctx.guildId) return;
+    guard('mise à jour', async () => {
+      const live = await ctx.gateway.getMember(member.id);
+      if (live) await syncMember(ctx, live);
+    });
+  });
+}

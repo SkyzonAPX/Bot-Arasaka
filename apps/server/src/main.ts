@@ -16,6 +16,7 @@ import { registerDiscordEvents } from './discord/events';
 import { DiscordJsGateway } from './discord/gatewayAdapter';
 import { registerJobHandlers } from './jobs/handlers';
 import { startJobRunner } from './jobs/runner';
+import { startMemberSnapshots } from './jobs/snapshots';
 
 const env = loadEnv(process.env);
 const logger = createLogger(env.LOG_LEVEL);
@@ -55,6 +56,7 @@ const app = buildApp({
 const jobs = new JobRegistry();
 registerJobHandlers(jobs);
 const stopJobs = startJobRunner(ctx, jobs);
+const stopSnapshots = startMemberSnapshots(ctx);
 
 await client.login(env.DISCORD_TOKEN);
 await app.listen({ port: env.PORT, host: env.HOST });
@@ -63,6 +65,7 @@ logger.info({ port: env.PORT }, 'API démarrée');
 async function shutdown(signal: string): Promise<void> {
   logger.info({ signal }, 'arrêt en cours');
   stopJobs();
+  stopSnapshots();
   await app.close();
   await client.destroy();
   await ctx.prisma.$disconnect();
