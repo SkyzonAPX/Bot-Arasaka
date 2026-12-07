@@ -1,9 +1,15 @@
 import { botCommand } from './bot';
+import { channelCommand } from './channel';
+import { moderationCommand } from './moderation';
+import { roleCommand } from './role';
+import { serverCommand } from './server';
+import { staffCommand } from './staff';
+import { userCommand } from './user';
 import { CommandRegistry } from './registry';
 
 /** Liste unique des commandes ; les modules suivants s'y ajoutent. */
 export function buildRegistry(): CommandRegistry {
   const registry = new CommandRegistry();
-  registry.register(botCommand);
+  for (const c of [botCommand, userCommand, moderationCommand, roleCommand, channelCommand, serverCommand, staffCommand]) registry.register(c);
   return registry;
 }

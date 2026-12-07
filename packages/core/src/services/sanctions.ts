@@ -315,3 +315,11 @@ export async function closeActiveSanctions(
   }
   return active.length;
 }
+
+/** Retrouve une sanction par son numéro de cas (commandes Discord : « /moderation unwarn cas:12 »). */
+export async function getSanctionByCase(ctx: ServiceContext, actor: Actor, caseNumber: number): Promise<Sanction> {
+  await requirePermission(ctx, actor, 'sanction.view');
+  const found = await ctx.prisma.sanction.findFirst({ where: { guildId: ctx.guildId, caseNumber } });
+  if (!found) throw new NotFoundError(`Cas n°${caseNumber} introuvable.`);
+  return found;
+}
