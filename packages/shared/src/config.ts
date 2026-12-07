@@ -89,7 +89,7 @@ export const defaultLoggingConfig: LoggingConfig = loggingConfigSchema.parse({})
 
 export const botConfigSchema = z.object({
   /** Active l'affichage de la présence des membres (nécessite l'intent privilégié « Presence »). */
-  enablePresence: z.boolean().default(false),
+  enablePresence: z.boolean().default(true),
 });
 export type BotConfig = z.infer<typeof botConfigSchema>;
 export const defaultBotConfig: BotConfig = botConfigSchema.parse({});

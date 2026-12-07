@@ -39,7 +39,7 @@ describe('loadEnv', () => {
     const env = loadEnv(valid);
     expect(env.OWNER_DISCORD_IDS).toEqual([]);
     expect(env.LOG_LEVEL).toBe('info');
-    expect(env.ENABLE_PRESENCE_INTENT).toBe(false);
+    expect(env.ENABLE_PRESENCE_INTENT).toBe(true);
   });
 
   it('lit ENABLE_PRESENCE_INTENT=true', () => {

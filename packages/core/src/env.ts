@@ -26,7 +26,8 @@ const schema = z.object({
   PUBLIC_URL: z.string().url(),
   OWNER_DISCORD_IDS: csv,
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),
-  ENABLE_PRESENCE_INTENT: bool,
+  /** Activé par défaut : l'intent « Presence » doit être coché dans le Developer Portal, sinon la connexion est refusée. */
+  ENABLE_PRESENCE_INTENT: z.enum(['true', 'false']).default('true').transform((v) => v === 'true'),
   PORT: z.coerce.number().int().min(1).max(65535).default(4000),
   HOST: z.string().default('0.0.0.0'),
 });

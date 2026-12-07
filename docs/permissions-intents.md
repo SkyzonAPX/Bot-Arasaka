@@ -16,7 +16,7 @@ Les permissions fines (`member.ban`, `ticket.manage`, `messages.manage`, `access
 Page **Accès** : mapper un rôle Discord → rôle interne, ou accorder/retirer un accès individuel. On ne peut attribuer qu'un rôle strictement inférieur au sien. Chaque changement est audité.
 
 ## Intents Gateway
-Voir [discord-developer-portal.md](discord-developer-portal.md) : *Server Members* et *Message Content* (privilégiés), plus `Guilds`, `GuildModeration`, `GuildMessages`, `GuildVoiceStates` (non privilégiés). *Presence* désactivé par défaut.
+Voir [discord-developer-portal.md](discord-developer-portal.md) : *Server Members* et *Message Content* (privilégiés), plus `Guilds`, `GuildModeration`, `GuildMessages`, `GuildVoiceStates` (non privilégiés). *Presence* (privilégié) activé par défaut, désactivable avec `ENABLE_PRESENCE_INTENT=false`.
 
 ## Données personnelles
 Contenu de messages conservé 30 jours, journaux 180 jours (réglables). Effacement d'un membre : `/privacy erase` ou `POST /api/v1/privacy/members/:id/erase` (permission `access.manage`) ; les sanctions restent sous un identifiant haché.

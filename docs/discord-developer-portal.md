@@ -10,7 +10,7 @@
      |---|---|
      | **Server Members Intent** | liste des membres, arrivées/départs, hiérarchie de rôles, anti-raid |
      | **Message Content Intent** | automodération (liens, mots interdits, spam) et journal des messages supprimés/modifiés |
-   - **Presence Intent** : laissez **décoché** (`ENABLE_PRESENCE_INTENT=false`) ; ne l'activez que si vous voulez afficher le statut en ligne des membres.
+   - **Presence Intent** : **à cocher** (activé par défaut, `ENABLE_PRESENCE_INTENT=true`) : statut en ligne des membres sur la fiche. **Si vous ne le cochez pas, le bot refuse de se connecter** (« disallowed intents ») ; dans ce cas mettez `ENABLE_PRESENCE_INTENT=false`. Le texte de l'activité (jeu, musique) n'est jamais enregistré.
 4. Onglet **OAuth2** :
    - **Client Secret** → **Reset Secret** → `DISCORD_CLIENT_SECRET`.
    - **Redirects** → ajoutez exactement `<PUBLIC_URL>/api/v1/auth/callback` (voir [oauth2.md](oauth2.md)).

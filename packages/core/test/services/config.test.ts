@@ -36,7 +36,7 @@ describe('configuration', () => {
   it('renvoie des valeurs par défaut sûres (présence désactivée, messages non journalisés)', async () => {
     const { ctx } = makeCtx();
     const cfg = await config.getConfig(ctx, actor);
-    expect(cfg.bot.enablePresence).toBe(false);
+    expect(cfg.bot.enablePresence).toBe(true);
     expect(cfg.logging.logMessages).toBe(false);
   });
 

@@ -35,7 +35,7 @@ Choix fait par le déléguant (« estime ce qui est le mieux ») : option 2.
 
 **Rétention** : événements bruts 90 j (réglable), agrégats 2 ans, audit 2 ans (réglable) avec export avant purge ; sauvegardes : scripts existants.
 
-**Intents** : Message Content reste nécessaire seulement pour le contenu (optionnel) et l'automod ; Presence reste désactivé par défaut (statut affiché seulement s'il est activé ; le texte d'activité n'est jamais stocké).
+**Intents** : Message Content reste nécessaire seulement pour le contenu (optionnel) et l'automod ; Presence est **activé par défaut** (décision de l'utilisateur) : statut affiché sur la fiche, texte d'activité jamais stocké ; `ENABLE_PRESENCE_INTENT=false` pour le couper. L'intent doit être coché dans le Developer Portal.
 
 **Tableau de bord** : membres (tableau avancé), fiche à 10 onglets, page Audit avec panneau latéral, page Analytics du staff, graphiques Recharts.
 
