@@ -77,7 +77,10 @@ export const loggingConfigSchema = z.object({
   /** Salon de destination par catégorie ; sans salon, la catégorie n'est enregistrée qu'en base. */
   channels: z.partialRecord(z.enum(LOG_CATEGORIES), snowflake).default({}),
   ignoredChannelIds: z.array(snowflake).max(200).default([]),
-  retentionDays: z.number().int().min(1).max(3650).default(90),
+  /** Durée de conservation des journaux (jours). */
+  retentionDays: z.number().int().min(1).max(3650).default(180),
+  /** Durée de conservation du contenu des messages archivés (jours). */
+  messageRetentionDays: z.number().int().min(1).max(365).default(30),
 });
 export type LoggingConfig = z.infer<typeof loggingConfigSchema>;
 export const defaultLoggingConfig: LoggingConfig = loggingConfigSchema.parse({});

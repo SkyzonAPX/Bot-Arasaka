@@ -218,14 +218,3 @@ export async function exportLogs(
   );
   return { contentType: 'text/csv; charset=utf-8', filename: `logs-${stamp}.csv`, body: `${header.join(',')}\n${lines.join('\n')}\n` };
 }
-
-/** Purge les journaux au-delà de la durée de rétention configurée. */
-export async function purgeOldLogs(ctx: ServiceContext): Promise<number> {
-  const cfg = await loadModuleConfig(ctx, 'logging');
-  const cutoff = new Date(ctx.now().getTime() - cfg.retentionDays * 86_400_000);
-  const [logs, messages] = await Promise.all([
-    ctx.prisma.logEntry.deleteMany({ where: { guildId: ctx.guildId, createdAt: { lt: cutoff } } }),
-    ctx.prisma.messageLog.deleteMany({ where: { guildId: ctx.guildId, createdAt: { lt: cutoff } } }),
-  ]);
-  return logs.count + messages.count;
-}

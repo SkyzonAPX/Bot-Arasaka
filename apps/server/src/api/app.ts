@@ -14,6 +14,7 @@ import { registerRoleRoutes } from './routes/roles';
 import { registerSecurityRoutes } from './routes/security';
 import { registerMessageRoutes } from './routes/messages';
 import { registerPanelRoutes } from './routes/panels';
+import { registerPrivacyRoutes } from './routes/privacy';
 import { registerTicketRoutes } from './routes/tickets';
 import { registerSanctionRoutes } from './routes/sanctions';
 import { registerMeRoutes } from './routes/me';
@@ -45,6 +46,7 @@ export function buildApp(deps: ApiDeps): FastifyInstance {
     registerTicketRoutes(instance, deps);
     registerMessageRoutes(instance, deps);
     registerPanelRoutes(instance, deps);
+    registerPrivacyRoutes(instance, deps);
     registerDiscordRoutes(instance, deps);
     registerSanctionRoutes(instance, deps);
     registerWebSocket(instance, deps);

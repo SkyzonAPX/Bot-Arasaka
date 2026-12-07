@@ -35,3 +35,4 @@ export * from './services/tickets';
 export * from './services/messages';
 export * from './services/rolePanels';
 export * from './services/polls';
+export * from './services/retention';

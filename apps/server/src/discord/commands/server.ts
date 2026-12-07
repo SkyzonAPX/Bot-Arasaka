@@ -18,7 +18,7 @@ export const serverCommand = defineCommand({
       await ctx.reply({
         embeds: [
           infoEmbed('Configuration', 'Modification depuis le tableau de bord uniquement.').addFields(
-            { name: 'Journalisation', value: `${onOff(cfg.logging.enabled)} — messages : ${onOff(cfg.logging.logMessages)} — rétention ${cfg.logging.retentionDays} j` },
+            { name: 'Journalisation', value: `${onOff(cfg.logging.enabled)} — messages : ${onOff(cfg.logging.logMessages)} — rétention journaux ${cfg.logging.retentionDays} j, messages ${cfg.logging.messageRetentionDays} j` },
             { name: 'Modération', value: `DM max ${cfg.moderation.dmPerHourPerModerator}/h par modérateur — avertissements : ${cfg.moderation.warnExpiryDays ? `${cfg.moderation.warnExpiryDays} j` : 'sans expiration'}` },
             { name: 'Présence des membres', value: onOff(cfg.bot.enablePresence) },
           ),

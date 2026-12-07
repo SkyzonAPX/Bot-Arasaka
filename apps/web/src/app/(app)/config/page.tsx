@@ -17,7 +17,7 @@ const CATEGORY_LABELS: Record<string, string> = {
 };
 
 interface Config {
-  logging: { enabled: boolean; logMessages: boolean; channels: Record<string, string>; ignoredChannelIds: string[]; retentionDays: number };
+  logging: { enabled: boolean; logMessages: boolean; channels: Record<string, string>; ignoredChannelIds: string[]; retentionDays: number; messageRetentionDays: number };
   moderation: { warnExpiryDays: number | null; defaultTimeoutMs: number; dmPerHourPerModerator: number };
 }
 interface Channel { id: string; name: string; type: string }
@@ -85,8 +85,12 @@ export default function ConfigPage() {
           <span>Conserver le contenu des messages supprimés et modifiés<br /><span className="text-xs text-muted">Donnée sensible : désactivé par défaut, purgé selon la rétention.</span></span>
         </label>
         <label className="block text-sm">
-          <span className="text-muted">Rétention (jours)</span>
+          <span className="text-muted">Rétention des journaux (jours)</span>
           <Input className="mt-1 max-w-48" inputMode="numeric" value={logging.retentionDays} disabled={!canWrite} onChange={(e) => setLogging({ ...logging, retentionDays: Number(e.target.value) })} />
+        </label>
+        <label className="block text-sm">
+          <span className="text-muted">Rétention du contenu des messages (jours)</span>
+          <Input className="mt-1 max-w-48" inputMode="numeric" value={logging.messageRetentionDays} disabled={!canWrite} onChange={(e) => setLogging({ ...logging, messageRetentionDays: Number(e.target.value) })} />
         </label>
         <div className="grid gap-3 sm:grid-cols-2">
           {Object.entries(CATEGORY_LABELS).map(([key, label]) => (

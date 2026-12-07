@@ -6,6 +6,7 @@ import { EventBus } from '../../src/events/bus';
 import { createLogger } from '../../src/logger';
 import { ALL_PERMISSIONS, type PermissionKey } from '../../src/permissions';
 import { updateConfig } from '../../src/services/config';
+import { purgeExpired } from '../../src/services/retention';
 import * as logging from '../../src/services/logging';
 import { FakeGateway } from '../../src/testing/FakeGateway';
 import { createTestDb } from '../../src/testing/testDb';
@@ -136,7 +137,7 @@ describe('rétention', () => {
     const { ctx } = makeCtx();
     await db.prisma.logEntry.create({ data: { guildId: 'g1', category: 'ban', summary: 'vieux', createdAt: new Date('2025-01-01') } });
     await logging.recordLog(ctx, { category: 'ban', summary: 'récent' });
-    expect(await logging.purgeOldLogs(ctx)).toBe(1);
+    expect((await purgeExpired(ctx)).logs).toBe(1);
     expect(await db.prisma.logEntry.count()).toBe(1);
   });
 });
