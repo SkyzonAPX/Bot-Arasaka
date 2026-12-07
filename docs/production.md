@@ -10,5 +10,5 @@
 7. Vérifiez : `curl https://arasaka.example.com/api/v1/health` → `{"status":"ok"}`.
 
 **Mises à jour** : `git pull && docker compose up -d --build` (les migrations s'appliquent au démarrage). Faites une [sauvegarde](backup-restore.md) avant.
-**Sécurité** : le `.env` n'est lu que par Docker ; PostgreSQL n'est exposé à aucun port de l'hôte ; les ports 3000 et 4000 ne sont publiés que sur `127.0.0.1` ; seul NPM est exposé. Ne publiez jamais le port 4000 sans proxy devant (l'API fait confiance à `X-Forwarded-For`).
+**Sécurité** : le `.env` n'est lu que par Docker ; PostgreSQL n'est exposé à aucun port de l'hôte ; `web` et `server` ne publient aucun port sur l'hôte : ils ne sont joignables que par NPM via son réseau Docker. Ne publiez jamais le port 4000 sans proxy devant (l'API fait confiance à `X-Forwarded-For`).
 **Journaux** : `docker compose logs -f server`.

@@ -21,9 +21,6 @@ services:
       context: .
       dockerfile: docker/Dockerfile.server
     restart: unless-stopped
-    # Exposé à l'hôte uniquement (Nginx Proxy Manager → 127.0.0.1:4000, ou réseau Docker partagé : voir docs/production.md).
-    ports:
-      - "127.0.0.1:4000:4000"
     networks: [default, proxy]
     depends_on:
       postgres:
@@ -54,8 +51,6 @@ services:
       args:
         API_URL: http://server:4000
     restart: unless-stopped
-    ports:
-      - "127.0.0.1:3000:3000"
     networks: [default, proxy]
     depends_on:
       - server
