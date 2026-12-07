@@ -39,7 +39,7 @@ export default function MemberProfilePage() {
   useRealtime(['sanction.created', 'sanction.reverted'], () => void mutate());
 
   if (error) return <p role="alert" className="text-sm text-danger">{error instanceof Error ? error.message : 'Membre introuvable.'}</p>;
-  if (!data) return <Skeleton className="h-64 w-full" />;
+  if (!data) return <div className="space-y-4"><Skeleton className="h-72 w-full" /><Skeleton className="h-12 w-full" /><Skeleton className="h-64 w-full" /></div>;
   const timedOut = !!data.timeoutUntil && new Date(data.timeoutUntil) > new Date();
   const refresh = () => void mutate();
 
@@ -70,15 +70,15 @@ export default function MemberProfilePage() {
         {data.tags?.map((t) => <Badge key={t} tone="accent">{t}</Badge>)}
       </div>
       <section aria-label="Actions rapides" className="space-y-2">
-        <h2 className="text-sm font-medium">Actions</h2>
+        <h2 className="text-[13px] font-medium text-muted">Actions</h2>
         <MemberActions userId={data.userId} present={data.present} banned={data.banned} timedOut={timedOut} can={can} onDone={refresh} />
       </section>
-      <div role="tablist" aria-label="Dossier du membre" className="flex flex-wrap gap-1 border-b border-line">
+      <div role="tablist" aria-label="Dossier du membre" className="-mx-1 flex gap-1 overflow-x-auto border-b border-line px-1">
         {visible.map((t) => (
-          <button key={t.key} role="tab" aria-selected={current === t.key} onClick={() => setTab(t.key)} className={`px-3 py-2 text-sm ${current === t.key ? 'border-b-2 border-accent text-fg' : 'text-muted hover:text-fg'}`}>{t.label}</button>
+          <button key={t.key} role="tab" aria-selected={current === t.key} onClick={() => setTab(t.key)} className={`-mb-px shrink-0 border-b-2 px-3 py-2.5 text-[13px] transition-colors ${current === t.key ? 'border-accent text-fg' : 'border-transparent text-muted hover:text-fg'}`}>{t.label}</button>
         ))}
       </div>
-      <div role="tabpanel">
+      <div role="tabpanel" key={current} className="animate-fade-in">
         {current === 'overview' && <Overview profile={data} />}
         {current === 'info' && <Info profile={data} can={can} onChange={refresh} />}
         {current === 'activity' && <Activity userId={data.userId} can={can} channelNames={channelNames} />}

@@ -67,7 +67,7 @@ export default function AutomodPage() {
   return (
     <div className="space-y-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-xl font-semibold">Automodération</h1>
+        <h1 className="font-display text-2xl font-semibold tracking-tight">Automodération</h1>
         {cfg && (
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" checked={cfg.automod.enabled} disabled={!canWrite} onChange={(e) => void run(apiFetch('/api/v1/config/automod', { method: 'PUT', body: { enabled: e.target.checked } }), 'Module mis à jour.')} />

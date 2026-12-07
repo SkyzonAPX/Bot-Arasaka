@@ -38,7 +38,7 @@ export default function StaffPage() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-xl font-semibold">Activité du staff</h1>
+        <h1 className="font-display text-2xl font-semibold tracking-tight">Activité du staff</h1>
         <p className="text-sm text-muted">{data?.disclaimer ?? 'Compte des actions enregistrées sur la période, pas une mesure de qualité du travail.'}</p>
       </div>
       <div className="flex flex-wrap items-center gap-3 text-sm">
@@ -55,7 +55,7 @@ export default function StaffPage() {
       ) : (<>
         <div className="overflow-hidden rounded-lg border border-line">
           <table className="w-full text-sm">
-            <thead className="bg-surface text-left text-xs uppercase tracking-wide text-muted"><tr><th className="px-3 py-3">Comparer</th><th className="px-3 py-3">Modérateur</th>{SERIES.map(([k, l]) => <th key={k} className="px-3 py-3">{l}</th>)}<th className="px-3 py-3">Total</th></tr></thead>
+            <thead className="bg-surface text-left text-xs text-muted"><tr><th className="px-3 py-3">Comparer</th><th className="px-3 py-3">Modérateur</th>{SERIES.map(([k, l]) => <th key={k} className="px-3 py-3">{l}</th>)}<th className="px-3 py-3">Total</th></tr></thead>
             <tbody className="divide-y divide-line">
               {rows.map((r) => (
                 <tr key={r.actorId}>
@@ -68,7 +68,7 @@ export default function StaffPage() {
             </tbody>
           </table>
         </div>
-        <section className="rounded-lg border border-line bg-surface p-4" aria-label="Graphique">
+        <section className="rounded-xl border border-line bg-surface p-4" aria-label="Graphique">
           <h2 className="mb-1 text-sm font-medium">{picked.length >= 2 ? 'Comparaison des modérateurs choisis' : 'Actions par modérateur'}</h2>
           {picked.length === 1 && <p className="mb-2 text-xs text-muted">Cochez au moins deux modérateurs pour les comparer.</p>}
           <ResponsiveContainer width="100%" height={260}>

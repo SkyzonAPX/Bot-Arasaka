@@ -1,6 +1,6 @@
 import {
   addTag, assignCase, exportMembers, getEffectivePermissions, getMemberActivity, getMemberAnalytics, getTimeline,
-  listNicknameChanges, listRoleChanges, listVoiceSessions, removeTag, replaceRoles, searchMembers, setMemberCategory,
+  listNicknameChanges, listRoleChanges, lookupMembers, listVoiceSessions, removeTag, replaceRoles, searchMembers, setMemberCategory,
   setTrustLevel, setWatchStatus,
 } from '@arasaka/core';
 import {
@@ -8,6 +8,7 @@ import {
   replaceRolesBodySchema, tagsBodySchema, timelineQuerySchema, trustBodySchema, watchBodySchema,
 } from '@arasaka/shared';
 import type { FastifyInstance } from 'fastify';
+import { z } from 'zod';
 import { requireSession } from '../auth/guard';
 import type { ApiDeps } from '../types';
 
@@ -22,6 +23,11 @@ export function registerMemberProfileRoutes(app: FastifyInstance, deps: ApiDeps)
   app.get('/api/v1/members', { preHandler: guard }, (req) => {
     const { cursor, limit, withTotal, ...filter } = memberListQuerySchema.parse(req.query);
     return searchMembers(ctx, req.auth!.actor, strip(filter), { cursor, limit, withTotal });
+  });
+
+  app.get('/api/v1/members/lookup', { preHandler: guard }, async (req) => {
+    const { ids } = z.object({ ids: z.string().max(3000).default('') }).parse(req.query);
+    return { members: await lookupMembers(ctx, req.auth!.actor, ids.split(',').map((i) => i.trim()).filter(Boolean)) };
   });
 
   app.get('/api/v1/members/export', { preHandler: guard }, async (req, reply) => {

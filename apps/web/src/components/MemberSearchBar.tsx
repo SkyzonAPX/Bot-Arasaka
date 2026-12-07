@@ -52,7 +52,7 @@ interface Props {
 export function MemberSearchBar({ value, onChange, roles, can }: Props) {
   const [open, setOpen] = useState(false);
   const set = <K extends keyof MemberFilterState>(k: K, v: MemberFilterState[K]) => onChange({ ...value, [k]: v });
-  const sel = 'h-9 rounded-md border border-line bg-surface px-3 text-sm';
+  const sel = 'h-9 rounded-md border border-line bg-surface px-2.5 text-[13px] transition-colors hover:border-faint/60';
   const num = (k: 'joinedWithinDays' | 'minSanctions' | 'minWarns' | 'inactiveForDays' | 'minMessages', label: string, show = true) =>
     show && (
       <label className="space-y-1 text-xs text-muted">
@@ -61,9 +61,9 @@ export function MemberSearchBar({ value, onChange, roles, can }: Props) {
       </label>
     );
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap gap-3">
-        <Input className="max-w-xs" type="search" placeholder="Nom ou identifiant" aria-label="Rechercher" value={value.query} onChange={(e) => set('query', e.target.value)} />
+    <div className="space-y-3 rounded-xl border border-line bg-surface p-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <Input className="max-w-sm flex-1" type="search" placeholder="Nom, pseudo ou identifiant" aria-label="Rechercher" value={value.query} onChange={(e) => set('query', e.target.value)} />
         <select aria-label="Statut" className={sel} value={value.status} onChange={(e) => set('status', e.target.value)}>
           <option value="">Tous</option>
           <option value="present">Présents</option>
@@ -76,11 +76,11 @@ export function MemberSearchBar({ value, onChange, roles, can }: Props) {
           {can('activity.read') && <option value="activity_desc">Dernière activité</option>}
           {can('activity.read') && <option value="messages_desc">Nombre de messages</option>}
         </select>
-        <Button variant="secondary" aria-expanded={open} onClick={() => setOpen(!open)}><SlidersHorizontal className="h-4 w-4" aria-hidden />Filtres avancés</Button>
+        <Button variant={open ? 'secondary' : 'ghost'} aria-expanded={open} onClick={() => setOpen(!open)}><SlidersHorizontal className="h-4 w-4" aria-hidden />Filtres avancés</Button>
         <Button variant="ghost" onClick={() => onChange(EMPTY_FILTER)}>Réinitialiser</Button>
       </div>
       {open && (
-        <div className="grid gap-3 rounded-lg border border-line bg-surface p-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid animate-fade-in gap-3 border-t border-line-soft pt-3 sm:grid-cols-2 lg:grid-cols-4">
           <label className="space-y-1 text-xs text-muted">
             Rôle
             <select aria-label="Rôle" className={`${sel} w-full`} value={value.roleId} onChange={(e) => set('roleId', e.target.value)}>

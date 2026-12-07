@@ -15,18 +15,18 @@ function Row({ item, chrono }: { item: TimelineItem; chrono: boolean }) {
   const [open, setOpen] = useState(false);
   const meta = CATEGORY_META[item.category];
   return (
-    <li className={chrono ? 'relative border-l-2 pb-4 pl-5' : 'rounded-lg border border-line bg-surface p-3'} style={chrono ? { borderColor: meta.color } : undefined}>
+    <li className={chrono ? 'relative border-l-2 pb-4 pl-5' : 'rounded-xl border border-line bg-surface p-3 transition-colors hover:border-faint/50'} style={chrono ? { borderColor: meta.color } : undefined}>
       {chrono && <span className="absolute -left-[7px] top-1 h-3 w-3 rounded-full" style={{ background: meta.color }} aria-hidden />}
       <button type="button" className="flex w-full items-start gap-3 text-left" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <span aria-hidden className="text-base leading-5">{meta.icon}</span>
+        <span aria-hidden className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md" style={{ background: `${meta.color}1f`, color: meta.color }}><meta.icon className="h-3.5 w-3.5" /></span>
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-medium">{item.title}</span>
-          <span className="block text-xs text-muted">{formatDate(item.at)} · {meta.label}</span>
+          <span className="block text-xs text-muted">{formatDate(item.at)} — {meta.label}</span>
         </span>
         {item.origin === 'inferred' && <Badge tone="warning">Déduit</Badge>}
       </button>
       {item.caseNumber !== undefined && (
-        <Link href={`/moderation?case=${item.caseNumber}`} className="ml-8 mt-1 inline-block text-xs text-accent hover:underline">Voir le dossier n°{item.caseNumber}</Link>
+        <Link href={`/moderation?case=${item.caseNumber}`} className="ml-8 mt-1 inline-block text-xs text-[#f0707f] hover:underline">Voir le dossier n°{item.caseNumber}</Link>
       )}
       {open && (
         <dl className="ml-8 mt-2 space-y-1 text-xs">
@@ -61,7 +61,7 @@ export function Timeline({ items, view, observedSince }: { items: TimelineItem[]
     <div className="space-y-5">
       {[...groups].map(([day, list]) => (
         <section key={day} aria-label={formatDay(list[0]!.at)}>
-          <h3 className="mb-2 text-xs font-medium uppercase tracking-wide text-muted">{formatDay(list[0]!.at)}</h3>
+          <h3 className="mb-2 text-xs font-medium text-faint first-letter:uppercase">{formatDay(list[0]!.at)}</h3>
           <ul className={view === 'chrono' ? 'ml-1' : 'space-y-2'}>{list.map((i) => <Row key={i.id} item={i} chrono={view === 'chrono'} />)}</ul>
         </section>
       ))}

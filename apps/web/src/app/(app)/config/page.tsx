@@ -59,10 +59,10 @@ export default function ConfigPage() {
 
   return (
     <div className="space-y-8">
-      <h1 className="text-xl font-semibold">Configuration</h1>
+      <h1 className="font-display text-2xl font-semibold tracking-tight">Configuration</h1>
       {!canWrite && <p className="text-sm text-muted">Lecture seule : vous n’avez pas la permission de modifier la configuration.</p>}
 
-      <section className="space-y-4 rounded-lg border border-line bg-surface p-5" aria-label="Modération">
+      <section className="space-y-4 rounded-xl border border-line bg-surface p-5" aria-label="Modération">
         <h2 className="font-medium">Modération</h2>
         <label className="block text-sm">
           <span className="text-muted">Expiration des avertissements (jours, vide = jamais)</span>
@@ -79,7 +79,7 @@ export default function ConfigPage() {
         )}
       </section>
 
-      <section className="space-y-4 rounded-lg border border-line bg-surface p-5" aria-label="Journalisation">
+      <section className="space-y-4 rounded-xl border border-line bg-surface p-5" aria-label="Journalisation">
         <h2 className="font-medium">Journalisation</h2>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={logging.enabled} disabled={!canWrite} onChange={(e) => setLogging({ ...logging, enabled: e.target.checked })} />Journalisation activée</label>
         <label className="flex items-start gap-2 text-sm">

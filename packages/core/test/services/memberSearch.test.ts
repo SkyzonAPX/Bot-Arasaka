@@ -110,3 +110,15 @@ describe('resolveBulkTargets', () => {
     await expect(resolveBulkTargets(ctx(), actor, {})).rejects.toThrow(ValidationError);
   });
 });
+
+describe('lookupMembers', () => {
+  it('résout les identifiants connus, ignore les invalides et exige member.view', async () => {
+    const { lookupMembers } = await import('../../src/services/memberSearch');
+    await member('11111111111111111', { displayName: 'Alice' });
+    await member('22222222222222222', { erasedAt: NOW });
+    const out = await lookupMembers(ctx(), actor, ['11111111111111111', '22222222222222222', 'system', "x'; --"]);
+    expect(out.map((m) => m.userId)).toEqual(['11111111111111111']);
+    expect(out[0]?.displayName).toBe('Alice');
+    await expect(lookupMembers(ctx(new Set()), actor, ['11111111111111111'])).rejects.toBeInstanceOf(ForbiddenError);
+  });
+});

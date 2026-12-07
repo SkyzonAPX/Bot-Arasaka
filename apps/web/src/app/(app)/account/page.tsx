@@ -27,8 +27,8 @@ export default function AccountPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-xl font-semibold">Mon compte</h1>
-      <section className="rounded-lg border border-line bg-surface p-5 text-sm">
+      <h1 className="font-display text-2xl font-semibold tracking-tight">Mon compte</h1>
+      <section className="rounded-xl border border-line bg-surface p-5 text-sm">
         <p className="font-medium">{me.user.globalName ?? me.user.username}</p>
         <p className="mt-1 text-muted">Rôle interne : {me.role ? <Badge tone="accent">{ROLE_LABELS[me.role] ?? me.role}</Badge> : 'aucun'}</p>
       </section>

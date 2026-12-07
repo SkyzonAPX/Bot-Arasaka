@@ -26,8 +26,8 @@ export default function SettingsPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-xl font-semibold">Paramètres du bot</h1>
-      <section className="max-w-xl space-y-3 rounded-lg border border-line bg-surface p-5">
+      <h1 className="font-display text-2xl font-semibold tracking-tight">Paramètres du bot</h1>
+      <section className="max-w-xl space-y-3 rounded-xl border border-line bg-surface p-5">
         <h2 className="font-medium">Présence des membres</h2>
         <p className="text-sm text-muted">
           Affiche le statut en ligne des membres. Nécessite l’intent privilégié « Presence » dans le Developer Portal et

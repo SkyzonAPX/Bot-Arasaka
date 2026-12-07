@@ -29,7 +29,7 @@ export default function SanctionsPage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-xl font-semibold">Sanctions</h1>
+      <h1 className="font-display text-2xl font-semibold tracking-tight">Sanctions</h1>
       <div className="flex flex-wrap gap-3">
         <Input className="max-w-xs" placeholder="Membre (nom ou identifiant)" aria-label="Membre" value={target} onChange={(e) => { setTarget(e.target.value); setPage(0); }} />
         <select aria-label="Type" className="h-9 rounded-md border border-line bg-surface px-3 text-sm" value={type} onChange={(e) => { setType(e.target.value); setPage(0); }}>

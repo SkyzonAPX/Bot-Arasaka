@@ -27,7 +27,7 @@ export function AutomationsSection({ config, channels, canWrite, onSave, busy }:
   const patch = (id: string, p: Partial<RuleDto>) => setDraft({ ...draft, rules: { ...draft.rules, [id]: { ...draft.rules[id]!, ...p } } });
   const param = (id: string, k: string, v: number) => patch(id, { params: { ...draft.rules[id]!.params, [k]: v } });
   return (
-    <section className="space-y-4 rounded-lg border border-line bg-surface p-5" aria-label="Automatisations">
+    <section className="space-y-4 rounded-xl border border-line bg-surface p-5" aria-label="Automatisations">
       <div>
         <h2 className="font-medium">Automatisations</h2>
         <p className="text-xs text-muted">Elles préviennent ou annotent : aucune ne sanctionne automatiquement. Chaque règle démarre désactivée et en simulation (elle journalise ce qu’elle ferait).</p>

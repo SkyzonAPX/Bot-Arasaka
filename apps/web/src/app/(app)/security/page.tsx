@@ -44,9 +44,9 @@ export default function SecurityPage() {
   const autoOn = cfg && (cfg.security.autoActions.joinBurstAction !== 'none' || cfg.security.autoActions.newAccountAction !== 'none');
   return (
     <div className="space-y-6">
-      <h1 className="text-xl font-semibold">Anti-raid et sécurité</h1>
+      <h1 className="font-display text-2xl font-semibold tracking-tight">Anti-raid et sécurité</h1>
       <section className="grid gap-4 md:grid-cols-3">
-        <div className="rounded-lg border border-line bg-surface p-4">
+        <div className="rounded-xl border border-line bg-surface p-4">
           <p className="text-xs text-muted">Niveau de protection</p>
           <p className="mt-1 text-lg font-semibold">{LEVEL_LABEL[data.level]}</p>
           {can('security.write') && data.level !== 'lockdown' && (
@@ -57,7 +57,7 @@ export default function SecurityPage() {
             </div>
           )}
         </div>
-        <div className="rounded-lg border border-line bg-surface p-4">
+        <div className="rounded-xl border border-line bg-surface p-4">
           <p className="text-xs text-muted">Module</p>
           <p className="mt-1 text-lg font-semibold">{cfg?.security.enabled ? 'Surveillance active' : 'Désactivé'}</p>
           <p className="mt-1 text-xs text-muted">{autoOn ? 'Des actions automatiques sont activées.' : 'Alerte seulement : aucune action automatique.'}</p>
@@ -65,7 +65,7 @@ export default function SecurityPage() {
             <Button className="mt-3" size="sm" onClick={() => void run(apiFetch('/api/v1/config/security', { method: 'PUT', body: { enabled: !cfg.security.enabled } }), 'Module mis à jour.')}>{cfg.security.enabled ? 'Désactiver' : 'Activer'}</Button>
           )}
         </div>
-        <div className="rounded-lg border border-line bg-surface p-4">
+        <div className="rounded-xl border border-line bg-surface p-4">
           <p className="text-xs text-muted">Verrouillage d’urgence</p>
           <p className="mt-1 text-sm">{data.lockdown ? `Actif depuis ${formatDate(data.lockdown.at)} (${data.lockdown.channelCount} salons)` : 'Inactif'}</p>
           {can('security.lockdown') && (

@@ -164,3 +164,17 @@ export async function resolveBulkTargets(ctx: ServiceContext, actor: Actor, f: M
   if (res.nextCursor) throw new ValidationError(`Ce filtre désigne plus de ${MAX_BULK_FROM_FILTER} membres : affinez-le avant une action groupée.`);
   return res.items.map((i) => i.userId);
 }
+
+export interface MemberIdentity { userId: string; username: string; displayName: string | null; avatar: string | null }
+export const MAX_LOOKUP_IDS = 100;
+
+/** Résout des identifiants en noms et avatars pour l'affichage (journal d'audit, listes). Les membres effacés ou inconnus sont absents du résultat. */
+export async function lookupMembers(ctx: ServiceContext, actor: Actor, ids: string[]): Promise<MemberIdentity[]> {
+  await requirePermission(ctx, actor, 'member.view');
+  const unique = [...new Set(ids.filter((i) => /^\d{5,25}$/.test(i)))].slice(0, MAX_LOOKUP_IDS);
+  if (unique.length === 0) return [];
+  return ctx.prisma.memberProfile.findMany({
+    where: { guildId: ctx.guildId, userId: { in: unique }, erasedAt: null },
+    select: { userId: true, username: true, displayName: true, avatar: true },
+  });
+}

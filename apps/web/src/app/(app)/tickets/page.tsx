@@ -48,7 +48,7 @@ export default function TicketsPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold">Tickets et support</h1>
+        <h1 className="font-display text-2xl font-semibold tracking-tight">Tickets et support</h1>
         {manage && cfg && (
           <Button size="sm" onClick={() => void run(apiFetch('/api/v1/config/tickets', { method: 'PUT', body: { enabled: !cfg.tickets.enabled } }), 'Module mis à jour.')}>
             {cfg.tickets.enabled ? 'Désactiver le module' : 'Activer le module'}
@@ -68,7 +68,7 @@ export default function TicketsPage() {
           rowKey={(t) => t.id}
           empty={{ icon: LifeBuoy, title: 'Aucun ticket', description: 'Aucun ticket ne correspond à ce filtre.' }}
           columns={[
-            { key: 'n', header: 'N°', cell: (t) => <Link className="text-accent hover:underline" href={`/tickets/${t.id}`}>#{t.number}</Link> },
+            { key: 'n', header: 'N°', cell: (t) => <Link className="text-[#f0707f] hover:underline" href={`/tickets/${t.id}`}>#{t.number}</Link> },
             { key: 'cat', header: 'Catégorie', cell: (t) => t.categoryName },
             { key: 'sub', header: 'Sujet', cell: (t) => t.subject ?? '—' },
             { key: 'op', header: 'Auteur', cell: (t) => <code className="text-xs">{t.openerId}</code> },
@@ -80,7 +80,7 @@ export default function TicketsPage() {
       </section>
 
       {manage && (
-        <section className="space-y-3 rounded-lg border border-line bg-surface p-4" aria-label="Catégories">
+        <section className="space-y-3 rounded-xl border border-line bg-surface p-4" aria-label="Catégories">
           <h2 className="text-sm font-medium">Catégories</h2>
           <DataTable
             rows={cats?.categories}

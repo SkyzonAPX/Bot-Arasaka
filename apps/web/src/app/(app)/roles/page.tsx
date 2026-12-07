@@ -33,7 +33,7 @@ export default function RolesPage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-xl font-semibold">Rôles</h1>
+      <h1 className="font-display text-2xl font-semibold tracking-tight">Rôles</h1>
       <div className="flex max-w-md gap-2">
         <Input placeholder="Nom du nouveau rôle" aria-label="Nom du rôle" value={name} onChange={(e) => setName(e.target.value)} />
         <Button variant="primary" disabled={busy || !name.trim()} onClick={() => void create()}>Créer</Button>

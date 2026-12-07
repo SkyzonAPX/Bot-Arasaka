@@ -19,7 +19,7 @@ export function Notes({ userId, notes, onChange }: { userId: string; notes: Note
       {notes.length === 0 ? <p className="text-sm text-muted">Aucune note.</p> : (
         <ul className="space-y-2">
           {notes.map((n) => (
-            <li key={n.id} className="rounded-lg border border-line bg-surface p-3 text-sm">
+            <li key={n.id} className="rounded-xl border border-line bg-surface p-3 text-sm">
               <p className="whitespace-pre-wrap">{n.content}</p>
               <p className="mt-1 text-xs text-muted"><span className="font-mono">{n.authorId}</span> · {formatDate(n.createdAt)}
                 <button className="ml-3 text-danger hover:underline" onClick={() => void apiFetch(`/api/v1/notes/${n.id}`, { method: 'DELETE' }).then(onChange).catch(fail)}>Supprimer</button>

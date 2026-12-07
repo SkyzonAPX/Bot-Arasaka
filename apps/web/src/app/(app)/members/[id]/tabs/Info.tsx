@@ -37,7 +37,7 @@ export function Info({ profile, can, onChange }: { profile: MemberProfile; can: 
         </section>
       )}
       {canProfile && (
-        <section className="grid gap-4 rounded-lg border border-line bg-surface p-4 sm:grid-cols-3">
+        <section className="grid gap-4 rounded-xl border border-line bg-surface p-4 sm:grid-cols-3">
           <label className="space-y-1 text-xs text-muted">Catégorie
             <input className={`${sel} w-full`} aria-label="Catégorie" defaultValue={profile.category ?? ''} maxLength={40} onBlur={(e) => e.target.value !== (profile.category ?? '') && void send('category', { category: e.target.value.trim() || null })} />
           </label>

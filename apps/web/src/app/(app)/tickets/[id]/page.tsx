@@ -47,12 +47,12 @@ export default function TicketDetailPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-xl font-semibold">Ticket #{data.number} — {data.category.name}</h1>
+        <h1 className="font-display text-2xl font-semibold tracking-tight">Ticket #{data.number} — {data.category.name}</h1>
         <Badge tone={data.status === 'open' ? 'success' : 'neutral'}>{data.status === 'open' ? 'Ouvert' : 'Fermé'}</Badge>
-        <a className="ml-auto text-sm text-accent hover:underline" href={`/api/v1/tickets/${data.id}/transcript`} download>Télécharger la transcription</a>
+        <a className="ml-auto text-sm text-[#f0707f] hover:underline" href={`/api/v1/tickets/${data.id}/transcript`} download>Télécharger la transcription</a>
       </div>
 
-      <dl className="grid gap-3 rounded-lg border border-line bg-surface p-4 text-sm md:grid-cols-3">
+      <dl className="grid gap-3 rounded-xl border border-line bg-surface p-4 text-sm md:grid-cols-3">
         <div><dt className="text-xs text-muted">Auteur</dt><dd><code>{data.openerId}</code></dd></div>
         <div><dt className="text-xs text-muted">Pris en charge par</dt><dd>{data.assigneeId ? <code>{data.assigneeId}</code> : '—'}</dd></div>
         <div><dt className="text-xs text-muted">Ouvert le</dt><dd>{formatDate(data.createdAt)}</dd></div>
@@ -61,7 +61,7 @@ export default function TicketDetailPage() {
       </dl>
 
       {manage && (
-        <section className="flex flex-wrap items-end gap-4 rounded-lg border border-line bg-surface p-4" aria-label="Actions">
+        <section className="flex flex-wrap items-end gap-4 rounded-xl border border-line bg-surface p-4" aria-label="Actions">
           {data.status === 'open' ? (
             <>
               <form className="flex items-end gap-2" onSubmit={(e) => { e.preventDefault(); void run(apiFetch(`/api/v1/tickets/${id}/assign`, { method: 'POST', body: { assigneeId: assignee } }), 'Ticket assigné.'); }}>

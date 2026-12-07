@@ -16,7 +16,7 @@ export function Voice({ userId, channelNames }: { userId: string; channelNames: 
   return (
     <ul className="space-y-2 text-sm">
       {data.items.map((s) => (
-        <li key={s.id} className="flex flex-wrap items-center gap-3 rounded-lg border border-line bg-surface p-3">
+        <li key={s.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-surface p-3">
           <span className="font-medium">#{channelNames[s.channelId] ?? s.channelId}</span>
           <span className="text-muted">{formatDate(s.startedAt)}</span>
           <span>{s.durationSec !== null ? formatDuration(s.durationSec) : 'en cours'}</span>

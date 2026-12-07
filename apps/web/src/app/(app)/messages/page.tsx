@@ -53,7 +53,7 @@ export default function MessagesPage() {
   return (
     <div className="space-y-8">
       <div className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold">Messages</h1>
+        <h1 className="font-display text-2xl font-semibold tracking-tight">Messages</h1>
         <Link href="/messages/new" className="rounded-md bg-accent px-3 py-1.5 text-sm font-medium text-white">Nouveau message</Link>
       </div>
 
@@ -96,7 +96,7 @@ export default function MessagesPage() {
             { key: 'x', header: '', cell: (p) => <Button size="sm" variant="danger" onClick={() => setToDelete({ kind: 'panel', id: p.id })}>Supprimer</Button> },
           ]}
         />
-        <form className="flex flex-wrap items-end gap-3 rounded-lg border border-line bg-surface p-3" onSubmit={(e) => {
+        <form className="flex flex-wrap items-end gap-3 rounded-xl border border-line bg-surface p-3" onSubmit={(e) => {
           e.preventDefault();
           void run(apiFetch('/api/v1/role-panels', { method: 'POST', body: { channelId: panelForm.channelId, mode: panelForm.mode, title: panelForm.title || undefined, roles: panelForm.roleIds.map((roleId) => ({ roleId, label: roleNames[roleId] ?? roleId })) } }), 'Panneau publié.', [refreshPanels]);
         }}>
@@ -126,7 +126,7 @@ export default function MessagesPage() {
             { key: 'a', header: '', cell: (p) => (p.status === 'open' ? <Button size="sm" variant="secondary" onClick={() => void run(apiFetch(`/api/v1/polls/${p.id}/close`, { method: 'POST', body: {} }), 'Sondage clos.', [refreshPolls])}>Clore</Button> : null) },
           ]}
         />
-        <form className="flex flex-wrap items-end gap-3 rounded-lg border border-line bg-surface p-3" onSubmit={(e) => {
+        <form className="flex flex-wrap items-end gap-3 rounded-xl border border-line bg-surface p-3" onSubmit={(e) => {
           e.preventDefault();
           const hours = Number(pollForm.hours);
           void run(apiFetch('/api/v1/polls', { method: 'POST', body: { channelId: pollForm.channelId, question: pollForm.question, options: pollForm.options.split('\n').map((o) => o.trim()).filter(Boolean), ...(hours > 0 ? { durationMs: Math.round(hours * 3_600_000) } : {}) } }), 'Sondage publié.', [refreshPolls]).then(() => setPollForm({ ...pollForm, question: '', options: '' }));
@@ -170,7 +170,7 @@ export default function MessagesPage() {
 function AutoMessageForm({ label, value, channels, onSave }: { label: string; value: Auto; channels: Channel[]; onSave: (patch: Partial<Auto>) => Promise<unknown> }) {
   const [draft, setDraft] = useState(value);
   return (
-    <form className="flex flex-wrap items-end gap-3 rounded-lg border border-line bg-surface p-3" onSubmit={(e) => { e.preventDefault(); void onSave(draft); }}>
+    <form className="flex flex-wrap items-end gap-3 rounded-xl border border-line bg-surface p-3" onSubmit={(e) => { e.preventDefault(); void onSave(draft); }}>
       <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={draft.enabled} onChange={(e) => setDraft({ ...draft, enabled: e.target.checked })} />{label}</label>
       <label className="text-xs text-muted">Salon<select className={select} value={draft.channelId ?? ''} onChange={(e) => setDraft({ ...draft, channelId: e.target.value || null })}><option value="">Aucun</option>{channels.map((c) => <option key={c.id} value={c.id}>#{c.name}</option>)}</select></label>
       <label className="min-w-64 flex-1 text-xs text-muted">Texte<Input value={draft.message} maxLength={1500} onChange={(e) => setDraft({ ...draft, message: e.target.value })} /></label>

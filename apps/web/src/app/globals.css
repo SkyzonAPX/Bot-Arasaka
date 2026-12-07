@@ -1,34 +1,79 @@
 @import 'tailwindcss';
 
+/*
+ * Système visuel « salle de contrôle » : charbon profond, surfaces à peine contrastées,
+ * filets discrets, un seul accent (cramoisi) réservé à l'état actif et aux actions principales.
+ */
 @theme {
-  --color-bg: #0a0b0d;
-  --color-surface: #111215;
-  --color-elevated: #17181c;
-  --color-line: #24262c;
-  --color-fg: #e7e8ea;
-  --color-muted: #8a8e98;
-  --color-accent: #c8102e;
+  --color-bg: #0b0b0d;
+  --color-surface: #111113;
+  --color-elevated: #18181b;
+  --color-hover: #1f1f23;
+  --color-line: #26262b;
+  --color-line-soft: #1b1b1f;
+  --color-fg: #ececee;
+  --color-muted: #8e8e98;
+  --color-faint: #5d5d66;
+  --color-accent: #d6243f;
   --color-accent-fg: #ffffff;
-  --color-success: #2fbf71;
-  --color-warning: #e5a50a;
-  --color-danger: #e5484d;
-  --font-sans: ui-sans-serif, system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-  --font-mono: ui-monospace, 'Cascadia Code', 'SF Mono', Menlo, Consolas, monospace;
+  --color-success: #3fb97c;
+  --color-warning: #e3a72f;
+  --color-danger: #ec5a5f;
+  --color-info: #5aa7e8;
+  --font-sans: var(--font-body), ui-sans-serif, system-ui, 'Segoe UI', sans-serif;
+  --font-display: var(--font-heading), var(--font-body), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-code), ui-monospace, 'Cascadia Code', Menlo, Consolas, monospace;
+  --shadow-pop: 0 18px 50px -12px rgb(0 0 0 / 0.7), 0 0 0 1px rgb(255 255 255 / 0.04);
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --animate-fade-in: fade-in 0.18s var(--ease-out-soft);
+  --animate-pop-in: pop-in 0.18s var(--ease-out-soft);
+  --animate-slide-in-right: slide-in-right 0.26s var(--ease-out-soft);
+  --animate-slide-in-left: slide-in-left 0.26s var(--ease-out-soft);
+  --animate-shimmer: shimmer 1.6s linear infinite;
+  --animate-rise: rise 0.45s var(--ease-out-soft) both;
 }
+
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pop-in { from { opacity: 0; transform: translate(-50%, -48%) scale(0.97); } to { opacity: 1; transform: translate(-50%, -50%) scale(1); } }
+@keyframes slide-in-right { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes slide-in-left { from { transform: translateX(-24px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 
 html,
 body {
   background: var(--color-bg);
   color: var(--color-fg);
   font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
-::selection {
-  background: color-mix(in srgb, var(--color-accent) 45%, transparent);
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  letter-spacing: -0.015em;
 }
+
+::selection { background: color-mix(in srgb, var(--color-accent) 45%, transparent); }
 
 *:focus-visible {
-  outline: 2px solid var(--color-accent);
+  outline: 2px solid color-mix(in srgb, var(--color-accent) 80%, white);
   outline-offset: 2px;
+  border-radius: 4px;
+}
+
+* { scrollbar-width: thin; scrollbar-color: var(--color-line) transparent; }
+
+input[type='checkbox'] { accent-color: var(--color-accent); }
+input[type='date'] { color-scheme: dark; }
+select, input, textarea { color-scheme: dark; }
+
+.tabular { font-variant-numeric: tabular-nums; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }

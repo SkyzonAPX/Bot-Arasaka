@@ -22,7 +22,7 @@ export function Overview({ profile }: { profile: MemberProfile }) {
         {profile.tags?.map((t) => <Badge key={t} tone="accent">{t}</Badge>)}
       </div>
       {profile.category !== null || profile.trustLevel !== null ? (
-        <dl className="grid gap-3 rounded-lg border border-line bg-surface p-4 text-sm sm:grid-cols-3">
+        <dl className="grid gap-3 rounded-xl border border-line bg-surface p-4 text-sm sm:grid-cols-3">
           <div><dt className="text-xs text-muted">Catégorie</dt><dd>{profile.category ?? 'Aucune'}</dd></div>
           <div><dt className="text-xs text-muted">Niveau de confiance</dt><dd>{profile.trustLevel ?? 0} / 5</dd></div>
           <div><dt className="text-xs text-muted">Surveillance</dt><dd>{WATCH[profile.watchStatus ?? 'none']}</dd></div>

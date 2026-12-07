@@ -42,6 +42,7 @@ const put = async (id: string, url: string, payload: unknown, headers?: Record<s
 describe('lecture : 401 / 403 / 200', () => {
   const routes: [string, string, string][] = [
     ['/api/v1/members?limit=5', 'nobody', 'dread'],
+    ['/api/v1/members/lookup?ids=target,system', 'nobody', 'dread'],
     ['/api/v1/members/target/timeline', 'dread', 'dmod'],
     ['/api/v1/members/target/analytics?from=2026-01-01&to=2026-01-31', 'dread', 'dmod'],
     ['/api/v1/members/target/activity', 'dread', 'dmod'],

@@ -37,11 +37,11 @@ export default function LogsPage() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold">Logs et historique</h1>
+        <h1 className="font-display text-2xl font-semibold tracking-tight">Logs et historique</h1>
         {can('log.export') && (
           <div className="flex gap-2 text-sm">
-            <a className="inline-flex items-center gap-1 rounded-md border border-line px-3 py-1.5 hover:bg-elevated" href={`/api/v1/logs/export?${params}&format=csv`}><Download className="h-4 w-4" aria-hidden />CSV</a>
-            <a className="inline-flex items-center gap-1 rounded-md border border-line px-3 py-1.5 hover:bg-elevated" href={`/api/v1/logs/export?${params}&format=json`}><Download className="h-4 w-4" aria-hidden />JSON</a>
+            <a className="inline-flex items-center gap-1 rounded-md border border-line px-3 py-1.5 hover:bg-hover" href={`/api/v1/logs/export?${params}&format=csv`}><Download className="h-4 w-4" aria-hidden />CSV</a>
+            <a className="inline-flex items-center gap-1 rounded-md border border-line px-3 py-1.5 hover:bg-hover" href={`/api/v1/logs/export?${params}&format=json`}><Download className="h-4 w-4" aria-hidden />JSON</a>
           </div>
         )}
       </div>

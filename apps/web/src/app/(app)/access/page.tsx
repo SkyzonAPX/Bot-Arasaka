@@ -42,7 +42,7 @@ export default function AccessPage() {
 
   return (
     <div className="space-y-8">
-      <h1 className="text-xl font-semibold">Accès au tableau de bord</h1>
+      <h1 className="font-display text-2xl font-semibold tracking-tight">Accès au tableau de bord</h1>
       <p className="max-w-2xl text-sm text-muted">Les rôles internes sont indépendants des rôles Discord. Vous ne pouvez attribuer que des rôles strictement inférieurs au vôtre.</p>
 
       <section className="space-y-3" aria-label="Accès individuels">

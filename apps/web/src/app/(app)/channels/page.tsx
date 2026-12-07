@@ -23,7 +23,7 @@ export default function ChannelsPage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-xl font-semibold">Salons</h1>
+      <h1 className="font-display text-2xl font-semibold tracking-tight">Salons</h1>
       <DataTable
         rows={data?.channels.filter((c) => c.type === 'text')}
         loading={isLoading}

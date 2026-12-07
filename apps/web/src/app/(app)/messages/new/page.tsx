@@ -57,7 +57,7 @@ export default function NewMessagePage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-xl font-semibold">Nouveau message</h1>
+      <h1 className="font-display text-2xl font-semibold tracking-tight">Nouveau message</h1>
       <div className="flex flex-wrap items-end gap-3">
         <label className="text-xs text-muted">Salon
           <select className="mt-1 block h-9 rounded-md border border-line bg-surface px-2 text-sm text-fg" value={channelId} onChange={(e) => setChannelId(e.target.value)}>

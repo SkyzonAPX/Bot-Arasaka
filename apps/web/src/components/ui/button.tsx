@@ -4,16 +4,16 @@ import { forwardRef, type ButtonHTMLAttributes } from 'react';
 import { cn } from '@/lib/utils';
 
 const buttonVariants = cva(
-  'inline-flex items-center justify-center gap-2 rounded-md text-sm font-medium transition-colors disabled:pointer-events-none disabled:opacity-50',
+  'inline-flex shrink-0 select-none items-center justify-center gap-2 whitespace-nowrap rounded-md text-[13px] font-medium transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-45',
   {
     variants: {
       variant: {
-        primary: 'bg-accent text-accent-fg hover:bg-accent/85',
-        secondary: 'bg-elevated text-fg border border-line hover:bg-line/60',
-        ghost: 'text-muted hover:bg-elevated hover:text-fg',
+        primary: 'bg-accent text-accent-fg shadow-[inset_0_1px_0_rgb(255_255_255/0.14)] hover:bg-accent/88',
+        secondary: 'border border-line bg-elevated text-fg hover:border-faint/60 hover:bg-hover',
+        ghost: 'text-muted hover:bg-hover hover:text-fg',
         danger: 'bg-danger text-white hover:bg-danger/85',
       },
-      size: { sm: 'h-8 px-3', md: 'h-9 px-4', icon: 'h-9 w-9' },
+      size: { sm: 'h-8 px-3', md: 'h-9 px-3.5', icon: 'h-9 w-9' },
     },
     defaultVariants: { variant: 'secondary', size: 'md' },
   },

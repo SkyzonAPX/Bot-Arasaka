@@ -14,7 +14,7 @@ const WEEKDAYS = ['dim', 'lun', 'mar', 'mer', 'jeu', 'ven', 'sam'];
 function Chart({ title, data, x, y, name, channelNames }: { title: string; data: Record<string, string | number>[]; x: string; y: string; name: string; channelNames?: Record<string, string> }) {
   const rows = channelNames ? data.map((d) => ({ ...d, [x]: channelNames[String(d[x])] ?? String(d[x]) })) : data;
   return (
-    <section className="rounded-lg border border-line bg-surface p-4" aria-label={title}>
+    <section className="rounded-xl border border-line bg-surface p-4" aria-label={title}>
       <h3 className="mb-3 text-sm font-medium">{title}</h3>
       {data.length === 0 || data.every((d) => d[y] === 0) ? (
         <EmptyState icon={BarChart3} title="Aucune donnée" description="Rien n'a été observé sur cette période." />

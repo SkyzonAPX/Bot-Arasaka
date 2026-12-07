@@ -48,7 +48,7 @@ export function Roles({ userId, roleIds, roleNames, can, onChange }: { userId: s
         )}
       </section>
       {can('member.role') && all && (
-        <section className="space-y-3 rounded-lg border border-line bg-surface p-4">
+        <section className="space-y-3 rounded-xl border border-line bg-surface p-4">
           <h3 className="text-sm font-medium">Remplacer les rôles</h3>
           <div className="flex flex-wrap gap-2">
             {all.roles.filter((r) => !r.managed).map((r) => (

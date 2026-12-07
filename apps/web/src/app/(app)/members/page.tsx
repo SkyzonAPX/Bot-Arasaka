@@ -1,12 +1,15 @@
 'use client';
 
 import { Download, Users } from 'lucide-react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import useSWRInfinite from 'swr/infinite';
 import { BulkBar } from '@/components/BulkBar';
 import { DataTable } from '@/components/DataTable';
 import { EMPTY_FILTER, filterToParams, MemberSearchBar, type MemberFilterState } from '@/components/MemberSearchBar';
+import { PageHeader } from '@/components/PageHeader';
+import { Avatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { apiFetch } from '@/lib/api';
@@ -51,10 +54,11 @@ export default function MembersPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold">Membres</h1>
-        {can('activity.export') && <Button onClick={() => void exportCsv()}><Download className="h-4 w-4" aria-hidden />Exporter (CSV)</Button>}
-      </div>
+      <PageHeader
+        title="Membres"
+        description="Recherchez, filtrez et ouvrez la fiche d’un membre. Cliquez sur une ligne pour ouvrir son dossier."
+        actions={can('activity.export') && <Button onClick={() => void exportCsv()}><Download className="h-4 w-4" aria-hidden />Exporter (CSV)</Button>}
+      />
       <MemberSearchBar value={filter} onChange={(f) => { setFilter(f); setSelected([]); }} roles={rolesData?.roles ?? []} can={can} />
       {canBulk && <BulkBar selected={selected} can={can} onClear={() => setSelected([])} onDone={() => void mutate()} />}
       <DataTable
@@ -68,22 +72,29 @@ export default function MembersPage() {
             ? [{ key: 'select', header: '', className: 'w-10', cell: (m: MemberRow) => <input type="checkbox" aria-label={`Sélectionner ${m.username}`} checked={selected.includes(m.userId)} onClick={(e) => e.stopPropagation()} onChange={() => toggle(m.userId)} /> }]
             : []),
           { key: 'name', header: 'Membre', cell: (m) => (
-            <span className="flex items-center gap-2">
-              {m.avatar ? <img src={m.avatar} alt="" className="h-6 w-6 rounded-full" /> : <span className="h-6 w-6 rounded-full bg-elevated" aria-hidden />}
-              <span className="font-medium">{m.displayName ?? m.username}</span>
-              {m.leftAt && <Badge tone="warning">Parti</Badge>}
+            <span className="flex items-center gap-3">
+              <Avatar src={m.avatar} name={m.displayName ?? m.username} size="md" />
+              <span className="min-w-0 leading-tight">
+                <span className="flex items-center gap-2"><span className="truncate font-medium">{m.displayName ?? m.username}</span>{m.leftAt && <Badge tone="warning">Parti</Badge>}</span>
+                {m.displayName && <span className="block truncate text-xs text-faint">@{m.username}</span>}
+              </span>
             </span>
           ) },
           { key: 'id', header: 'Identifiant', cell: (m) => <span className="font-mono text-xs text-muted">{m.userId}</span> },
           { key: 'roles', header: 'Rôles', cell: (m) => <span className="flex flex-wrap gap-1">{m.roleIds.slice(0, 3).map((r) => <Badge key={r}>{roleNames[r] ?? r}</Badge>)}{m.roleIds.length > 3 && <Badge>+{m.roleIds.length - 3}</Badge>}</span> },
-          { key: 'joined', header: 'Ancienneté', cell: (m) => formatDate(m.joinedAt) },
+          { key: 'joined', header: 'Ancienneté', cell: (m) => <span className="whitespace-nowrap text-muted tabular">{formatDate(m.joinedAt)}</span> },
           ...(can('sanction.view') ? [{ key: 'sanctions', header: 'Sanctions', cell: (m: MemberRow) => (m.sanctionCount > 0 ? <Badge tone="danger">{m.sanctionCount}</Badge> : <span className="text-muted">0</span>) }] : []),
-          ...(can('activity.read') ? [{ key: 'activity', header: 'Dernière activité', cell: (m: MemberRow) => (m.lastActivityAt ? formatDate(m.lastActivityAt) : <span className="text-muted">Aucune observée</span>) }] : []),
+          ...(can('activity.read') ? [{ key: 'activity', header: 'Dernière activité', cell: (m: MemberRow) => (m.lastActivityAt ? <span className="whitespace-nowrap tabular">{formatDate(m.lastActivityAt)}</span> : <span className="text-faint">Aucune observée</span>) }] : []),
           ...(can('member.tags') ? [{ key: 'tags', header: 'Étiquettes', cell: (m: MemberRow) => <span className="flex flex-wrap gap-1">{(m.tags ?? []).slice(0, 3).map((t) => <Badge key={t} tone="accent">{t}</Badge>)}</span> }] : []),
-          { key: 'open', header: '', className: 'w-16', cell: (m) => <a className="text-accent hover:underline" href={`/members/${m.userId}`} onClick={(e) => e.stopPropagation()}>Fiche</a> },
+          { key: 'open', header: '', className: 'w-16', cell: (m) => <Link className="text-[#f0707f] hover:underline" href={`/members/${m.userId}`} onClick={(e) => e.stopPropagation()}>Fiche</Link> },
         ]}
       />
-      {more && <Button variant="secondary" disabled={isValidating} onClick={() => void setSize(size + 1)}>{isValidating ? 'Chargement…' : 'Charger plus'}</Button>}
+      {rows && rows.length > 0 && (
+        <div className="flex items-center justify-between text-xs text-muted">
+          <span>{rows.length} membre{rows.length > 1 ? 's' : ''} affiché{rows.length > 1 ? 's' : ''}{more ? ' · d’autres résultats disponibles' : ''}</span>
+          {more && <Button variant="secondary" disabled={isValidating} onClick={() => void setSize(size + 1)}>{isValidating ? 'Chargement…' : 'Charger plus'}</Button>}
+        </div>
+      )}
     </div>
   );
 }
