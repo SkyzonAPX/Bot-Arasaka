@@ -47,3 +47,4 @@ export * from './services/memberSearch';
 export * from './services/auditLogs';
 export * from './services/staffStats';
 export * from './services/automations';
+export * from './services/memberHistory';

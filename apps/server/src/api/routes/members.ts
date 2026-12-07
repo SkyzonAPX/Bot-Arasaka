@@ -1,10 +1,10 @@
 import {
-  addNote, addRole, ban, deleteNote, disconnectVoice, executeBulk, getMemberProfile, kick, listMembers,
+  addNote, addRole, ban, deleteNote, disconnectVoice, executeBulk, getMemberProfile, kick,
   prepareBulk, removeRole, sendDirectMessage, setNickname, timeout, unban, untimeout, warn,
   type ServiceContext,
 } from '@arasaka/core';
 import {
-  banBodySchema, bulkExecuteBodySchema, bulkPrepareBodySchema, dmBodySchema, kickBodySchema, memberQuerySchema,
+  banBodySchema, bulkExecuteBodySchema, bulkPrepareBodySchema, dmBodySchema, kickBodySchema,
   nicknameBodySchema, noteBodySchema, roleBodySchema, timeoutBodySchema, unbanBodySchema, untimeoutBodySchema, warnBodySchema,
 } from '@arasaka/shared';
 import type { FastifyInstance } from 'fastify';
@@ -21,10 +21,6 @@ export function registerMemberRoutes(app: FastifyInstance, deps: ApiDeps): void 
     ip: req.ip,
     userAgent: typeof req.headers['user-agent'] === 'string' ? req.headers['user-agent'] : undefined,
   });
-
-  app.get('/api/v1/members', { preHandler: guard }, (req) =>
-    listMembers(ctx, actorOf(req), strip(memberQuerySchema.parse(req.query))),
-  );
 
   app.post('/api/v1/members/bulk/prepare', { preHandler: guard }, (req) =>
     prepareBulk(ctx, actorOf(req), strip(bulkPrepareBodySchema.parse(req.body))),

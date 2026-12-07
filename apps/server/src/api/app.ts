@@ -9,6 +9,8 @@ import { registerAuthRoutes } from './routes/auth';
 import { registerAutomodRoutes } from './routes/automod';
 import { registerDiscordRoutes } from './routes/discord';
 import { registerLogRoutes } from './routes/logs';
+import { registerAuditRoutes } from './routes/audit';
+import { registerMemberProfileRoutes } from './routes/memberProfile';
 import { registerMemberRoutes } from './routes/members';
 import { registerRoleRoutes } from './routes/roles';
 import { registerSecurityRoutes } from './routes/security';
@@ -47,6 +49,8 @@ export function buildApp(deps: ApiDeps): FastifyInstance {
     registerMeRoutes(instance, deps);
     registerAccessRoutes(instance, deps);
     registerMemberRoutes(instance, deps);
+    registerMemberProfileRoutes(instance, deps);
+    registerAuditRoutes(instance, deps);
     registerLogRoutes(instance, deps);
     registerRoleRoutes(instance, deps);
     registerAutomodRoutes(instance, deps);

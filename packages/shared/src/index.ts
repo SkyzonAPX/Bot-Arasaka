@@ -9,3 +9,4 @@ export * from './audit';
 export * from './timeline';
 export * from './memberSearch';
 export * from './automations';
+export * from './userManagement';
