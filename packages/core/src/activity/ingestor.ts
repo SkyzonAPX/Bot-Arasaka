@@ -1,0 +1,91 @@
+import type { ServiceContext } from '../context';
+
+export type IngestTable = 'messageEvent' | 'voiceEvent' | 'roleChange' | 'nicknameChange' | 'activityEvent';
+export interface IngestItem {
+  table: IngestTable;
+  data: object;
+}
+export interface IngestOptions {
+  flushMs?: number;
+  batchSize?: number;
+  maxQueue?: number;
+}
+export interface IngestStats {
+  queued: number;
+  written: number;
+  dropped: number;
+  failed: number;
+  batches: number;
+}
+
+/**
+ * File d'écriture asynchrone : les gestionnaires d'événements Discord ne font qu'empiler (synchrone),
+ * l'écriture se fait par lots (`createMany`, doublons ignorés). Une erreur remet le lot en file.
+ */
+export class ActivityIngestor {
+  readonly stats: IngestStats = { queued: 0, written: 0, dropped: 0, failed: 0, batches: 0 };
+  private queue: IngestItem[] = [];
+  private timer: NodeJS.Timeout | undefined;
+  private flushing: Promise<void> | undefined;
+  private readonly flushMs: number;
+  private readonly batchSize: number;
+  private readonly maxQueue: number;
+
+  constructor(private readonly ctx: ServiceContext, opts: IngestOptions = {}) {
+    this.flushMs = opts.flushMs ?? 1000;
+    this.batchSize = opts.batchSize ?? 500;
+    this.maxQueue = opts.maxQueue ?? 50_000;
+  }
+
+  enqueue(item: IngestItem): boolean {
+    if (this.queue.length >= this.maxQueue) {
+      this.stats.dropped++;
+      return false;
+    }
+    this.queue.push(item);
+    this.stats.queued = this.queue.length;
+    return true;
+  }
+
+  start(): void {
+    if (this.timer) return;
+    this.timer = setInterval(() => {
+      void this.flush().catch((e: unknown) => this.ctx.logger.warn({ err: e }, 'ingestion: échec du flush'));
+    }, this.flushMs);
+    this.timer.unref();
+  }
+
+  async stop(): Promise<void> {
+    if (this.timer) clearInterval(this.timer);
+    this.timer = undefined;
+    await this.flush();
+  }
+
+  flush(): Promise<void> {
+    this.flushing = (this.flushing ?? Promise.resolve()).then(() => this.drain());
+    return this.flushing;
+  }
+
+  private async drain(): Promise<void> {
+    while (this.queue.length > 0) {
+      const batch = this.queue.splice(0, this.batchSize);
+      this.stats.queued = this.queue.length;
+      const byTable = new Map<IngestTable, object[]>();
+      for (const it of batch) byTable.set(it.table, [...(byTable.get(it.table) ?? []), it.data]);
+      for (const [table, rows] of byTable) {
+        try {
+          const delegate = this.ctx.prisma[table] as unknown as { createMany(a: { data: object[]; skipDuplicates: boolean }): Promise<{ count: number }> };
+          this.stats.batches++;
+          const res = await delegate.createMany({ data: rows, skipDuplicates: true });
+          this.stats.written += res.count;
+        } catch (e) {
+          this.stats.failed += rows.length;
+          this.ctx.logger.warn({ err: e, table }, 'ingestion: lot remis en file');
+          this.queue.unshift(...rows.map((data) => ({ table, data })));
+          this.stats.queued = this.queue.length;
+          return; // réessayé au prochain flush
+        }
+      }
+    }
+  }
+}
