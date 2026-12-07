@@ -11,6 +11,8 @@ export interface ServiceContext {
   bus: EventBus;
   logger: AppLogger;
   guildId: string;
+  /** Super Administrateurs d'amorçage (OWNER_DISCORD_IDS). */
+  ownerIds: readonly string[];
   now(): Date;
   /** Droits effectifs d'un acteur (implémenté par le service d'accès ; `system`/`automod` reçoivent tout). */
   grantsFor(actor: Actor): Promise<ReadonlySet<PermissionKey>>;

@@ -2,6 +2,7 @@ import Fastify, { type FastifyBaseLogger, type FastifyInstance } from 'fastify';
 import { randomUUID } from 'node:crypto';
 import { registerErrorHandling } from './plugins/errors';
 import { registerSecurity } from './plugins/security';
+import { registerAccessRoutes } from './routes/access';
 import { registerAuthRoutes } from './routes/auth';
 import { registerMeRoutes } from './routes/me';
 import type { ApiDeps } from './types';
@@ -22,6 +23,7 @@ export function buildApp(deps: ApiDeps): FastifyInstance {
     await registerSecurity(instance, deps.config);
     registerAuthRoutes(instance, deps);
     registerMeRoutes(instance, deps);
+    registerAccessRoutes(instance, deps);
   });
   return app;
 }

@@ -14,3 +14,4 @@ export * from './events/bus';
 export type * from './events/types';
 export { audit, requirePermission, sanitize } from './services/audit';
 export type { AuditEntry } from './services/audit';
+export * from './services/access';

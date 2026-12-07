@@ -1,4 +1,6 @@
-import type { Actor, InternalRoleName, PermissionKey, ServiceContext } from '@arasaka/core';
+import type { AccessDecision, Actor, InternalRoleName, PermissionKey, ServiceContext } from '@arasaka/core';
+
+export type { AccessDecision };
 
 export interface DiscordUserInfo {
   id: string;
@@ -11,12 +13,6 @@ export interface DiscordOAuthClient {
   authorizeUrl(state: string): string;
   exchangeCode(code: string): Promise<{ accessToken: string }>;
   fetchUser(accessToken: string): Promise<DiscordUserInfo>;
-}
-
-export interface AccessDecision {
-  allowed: boolean;
-  role: InternalRoleName | null;
-  grants: ReadonlySet<PermissionKey>;
 }
 
 export type AccessResolver = (discordUserId: string) => Promise<AccessDecision>;

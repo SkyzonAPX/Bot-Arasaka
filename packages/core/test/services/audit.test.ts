@@ -22,6 +22,7 @@ function makeCtx(grants: PermissionKey[]): ServiceContext {
     bus: new EventBus(),
     logger: createLogger('silent'),
     guildId: 'g1',
+    ownerIds: [],
     now: () => new Date('2026-01-01T00:00:00Z'),
     grantsFor: () => Promise.resolve(new Set(grants)),
   };

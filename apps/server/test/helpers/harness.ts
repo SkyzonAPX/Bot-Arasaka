@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify';
-import { EventBus, createLogger, type ServiceContext } from '@arasaka/core';
+import { EventBus, createLogger, grantsForActor, resolveAccess, type ServiceContext } from '@arasaka/core';
 import { FakeGateway, createTestDb } from '@arasaka/core/testing';
 import { buildApp } from '../../src/api/app';
 import type { AccessDecision, DiscordOAuthClient, DiscordUserInfo } from '../../src/api/types';
@@ -16,7 +16,15 @@ export interface Harness {
   close(): Promise<void>;
 }
 
-export async function createHarness(options: { extra?: (app: FastifyInstance) => void; publicUrl?: string } = {}): Promise<Harness> {
+export async function createHarness(
+  options: {
+    extra?: (app: FastifyInstance) => void;
+    publicUrl?: string;
+    gateway?: FakeGateway;
+    ownerIds?: string[];
+    realAccess?: boolean;
+  } = {},
+): Promise<Harness> {
   const db = await createTestDb();
   const clock = { now: new Date('2026-01-01T12:00:00Z') };
   const access = {
@@ -30,18 +38,19 @@ export async function createHarness(options: { extra?: (app: FastifyInstance) =>
   };
   const ctx: ServiceContext = {
     prisma: db.prisma,
-    gateway: new FakeGateway({ ownerId: 'o', botId: 'b' }),
+    gateway: options.gateway ?? new FakeGateway({ ownerId: 'o', botId: 'b' }),
     bus: new EventBus(),
     logger: createLogger('silent'),
     guildId: 'g1',
+    ownerIds: options.ownerIds ?? [],
     now: () => new Date(clock.now),
-    grantsFor: () => Promise.resolve(new Set()),
+    grantsFor: (actor) => grantsForActor(ctx, actor),
   };
   const app = buildApp({
     ctx,
     config: { publicUrl: options.publicUrl ?? PUBLIC_URL, sessionSecret: 's'.repeat(40) },
     oauth,
-    accessResolver: () => Promise.resolve(access.decision),
+    accessResolver: options.realAccess ? (id) => resolveAccess(ctx, id) : () => Promise.resolve(access.decision),
   });
   options.extra?.(app);
   await app.ready();
