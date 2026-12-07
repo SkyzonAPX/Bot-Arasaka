@@ -46,7 +46,7 @@ export function Topbar({ onMenu, onSearch, onShortcuts }: { onMenu: () => void; 
         className="group mx-auto flex h-9 w-full max-w-md items-center gap-2 rounded-xl border border-line bg-surface px-3 text-[13px] text-faint transition-colors hover:border-faint/60 hover:text-muted"
       >
         <Search className="h-3.5 w-3.5" aria-hidden />
-        <span className="flex-1 text-left">Rechercher un membre, une page, une action…</span>
+        <span className="min-w-0 flex-1 truncate text-left">Rechercher un membre, une page, une action…</span>
         <kbd className="hidden rounded border border-line bg-bg px-1.5 font-mono text-[10px] sm:block">Ctrl K</kbd>
       </button>
       <div className="flex items-center gap-1">

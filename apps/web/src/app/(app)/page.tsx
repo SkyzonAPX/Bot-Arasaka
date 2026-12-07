@@ -46,7 +46,7 @@ function Stat({ icon: Icon, label, value, note, spark, tone = '#8e8e98' }: { ico
       <p className="mt-2 font-display text-[28px] font-semibold leading-none tracking-tight tabular">{value}</p>
       <div className="mt-2 flex items-end justify-between gap-3">
         <div className="text-xs text-muted">{note}</div>
-        {spark && <div className="w-20 shrink-0"><Sparkline values={spark} tone={tone} /></div>}
+        {spark && <div className="hidden w-20 shrink-0 sm:block"><Sparkline values={spark} tone={tone} /></div>}
       </div>
     </div>
   );
@@ -114,10 +114,10 @@ export default function OverviewPage() {
       {error ? (
         <p role="alert" className="text-sm text-danger">Impossible de charger les statistiques.</p>
       ) : !data ? (
-        <div className="space-y-4"><div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-32" />)}</div><Skeleton className="h-72" /></div>
+        <div className="space-y-4"><div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-32" />)}</div><Skeleton className="h-72" /></div>
       ) : (
         <>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
             <Stat icon={Users} label="Membres" value={data.guild.memberCount.toLocaleString('fr-FR')} spark={counts} tone="#d6243f"
               note={<span className={cn('inline-flex items-center gap-0.5', net > 0 ? 'text-success' : net < 0 ? 'text-danger' : '')}>{net > 0 ? <ArrowUpRight className="h-3.5 w-3.5" /> : net < 0 ? <ArrowDownRight className="h-3.5 w-3.5" /> : null}{net > 0 ? '+' : ''}{net} sur 30 j</span>} />
             <Stat icon={UserPlus} label="Arrivées (30 j)" value={joins} spark={data.members.map((m) => m.joins)} tone="#3fb97c" />

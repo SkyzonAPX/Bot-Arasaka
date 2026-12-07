@@ -101,7 +101,7 @@ export function AuditList({ fixed = {} }: { fixed?: Partial<AuditFilters> }) {
   const more = data?.at(-1)?.nextCursor;
   const identities = useIdentities([...rows.flatMap((r) => [r.actorId, r.targetId]), open?.actorId, open?.targetId]);
   const set = (k: keyof AuditFilters, v: string) => setF({ ...f, [k]: v });
-  const activeCount = Object.entries(f).filter(([k, v]) => v.trim() && !(k in fixed)).length;
+  const activeCount = (Object.keys(f) as (keyof AuditFilters)[]).filter((k) => f[k].trim() && !(k in fixed)).length;
 
   const exportAs = async (format: 'csv' | 'json') => {
     const p = new URLSearchParams(params);
