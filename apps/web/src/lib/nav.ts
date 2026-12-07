@@ -28,9 +28,9 @@ export interface NavItem {
 
 export const NAV: NavItem[] = [
   { href: '/', label: 'Vue d’ensemble', icon: LayoutDashboard, permission: null, ready: true },
-  { href: '/members', label: 'Membres', icon: Users, permission: 'member.view', ready: false },
-  { href: '/moderation', label: 'Modération', icon: Gavel, permission: 'member.view', ready: false },
-  { href: '/sanctions', label: 'Sanctions', icon: ShieldAlert, permission: 'sanction.view', ready: false },
+  { href: '/members', label: 'Membres', icon: Users, permission: 'member.view', ready: true },
+  { href: '/moderation', label: 'Modération', icon: Gavel, permission: 'member.view', ready: true },
+  { href: '/sanctions', label: 'Sanctions', icon: ShieldAlert, permission: 'sanction.view', ready: true },
   { href: '/roles', label: 'Rôles', icon: UserCog, permission: 'role.manage', ready: false },
   { href: '/channels', label: 'Salons', icon: Hash, permission: 'channel.manage', ready: false },
   { href: '/automod', label: 'Automodération', icon: Bot, permission: 'automod.read', ready: false },
