@@ -35,6 +35,7 @@ enum SanctionStatus {
 model GuildConfig {
   guildId     String   @id
   caseCounter Int      @default(0)
+  ticketCounter Int    @default(0)
   config      Json     @default("{}")
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
@@ -342,4 +343,85 @@ model ProtectionState {
   lockdown  Json?
   updatedBy String?
   updatedAt DateTime @updatedAt
+}
+
+model TicketCategory {
+  id             String   @id @default(cuid())
+  guildId        String
+  name           String
+  description    String?
+  /// Rôles Discord du staff de la catégorie (vide : tout détenteur de ticket.manage).
+  staffRoleIds   String[]
+  parentChannelId String?
+  maxOpenPerUser Int      @default(1)
+  welcomeMessage String?
+  enabled        Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  tickets        Ticket[]
+
+  @@index([guildId])
+}
+
+model Ticket {
+  id         String           @id @default(cuid())
+  guildId    String
+  number     Int
+  categoryId String
+  category   TicketCategory   @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  channelId  String?
+  openerId   String
+  assigneeId String?
+  subject    String?
+  status     String           @default("open")
+  createdAt  DateTime         @default(now())
+  closedAt   DateTime?
+  closedBy   String?
+  closeReason String?
+  participants TicketParticipant[]
+  messages   TicketMessage[]
+  transcript TicketTranscript?
+  rating     TicketRating?
+
+  @@unique([guildId, number])
+  @@index([guildId, status])
+  @@index([guildId, openerId, categoryId, status])
+  @@index([channelId])
+}
+
+model TicketParticipant {
+  ticketId String
+  ticket   Ticket   @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  userId   String
+  addedBy  String
+  addedAt  DateTime @default(now())
+
+  @@id([ticketId, userId])
+}
+
+model TicketMessage {
+  id               String   @id @default(cuid())
+  ticketId         String
+  ticket           Ticket   @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  discordMessageId String   @unique
+  authorId         String
+  authorName       String
+  content          String
+  createdAt        DateTime @default(now())
+
+  @@index([ticketId, createdAt])
+}
+
+model TicketTranscript {
+  ticketId  String   @id
+  ticket    Ticket   @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  html      String
+  createdAt DateTime @default(now())
+}
+
+model TicketRating {
+  ticketId  String   @id
+  ticket    Ticket   @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  score     Int
+  comment   String?
+  createdAt DateTime @default(now())
 }

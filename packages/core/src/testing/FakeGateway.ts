@@ -304,6 +304,35 @@ export class FakeGateway implements DiscordGateway {
     return Promise.resolve(role);
   }
 
+  readonly channelAccess = new Map<string, Set<string>>();
+  readonly deletedChannels = new Set<string>();
+
+  createPrivateChannel(input: { name: string; parentId?: string | undefined; topic?: string | undefined; userIds: string[]; roleIds: string[] }, reason?: string): Promise<{ id: string }> {
+    this.enter('createPrivateChannel', [input, reason]);
+    const id = `ch-${++this.seq}`;
+    this.channels.push({ id, name: input.name, type: 'text', ...(input.parentId ? { parentId: input.parentId } : {}) });
+    this.channelAccess.set(id, new Set(input.userIds));
+    return Promise.resolve({ id });
+  }
+
+  setChannelAccess(channelId: string, userId: string, allow: boolean, reason?: string): Promise<void> {
+    this.enter('setChannelAccess', [channelId, userId, allow, reason]);
+    const set = this.channelAccess.get(channelId) ?? new Set<string>();
+    if (allow) set.add(userId);
+    else set.delete(userId);
+    this.channelAccess.set(channelId, set);
+    return Promise.resolve();
+  }
+
+  deleteChannel(channelId: string, reason?: string): Promise<boolean> {
+    this.enter('deleteChannel', [channelId, reason]);
+    if (this.deletedChannels.has(channelId)) return Promise.resolve(false);
+    this.deletedChannels.add(channelId);
+    const i = this.channels.findIndex((c) => c.id === channelId);
+    if (i >= 0) this.channels.splice(i, 1);
+    return Promise.resolve(true);
+  }
+
   listChannels(): Promise<GatewayChannel[]> {
     this.enter('listChannels', []);
     return Promise.resolve(this.channels);

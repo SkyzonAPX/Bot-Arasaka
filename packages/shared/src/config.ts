@@ -138,6 +138,19 @@ export type SecurityConfig = z.infer<typeof securityConfigSchema>;
 export const PROTECTION_LEVELS = ['normal', 'enhanced', 'lockdown'] as const;
 export type ProtectionLevel = (typeof PROTECTION_LEVELS)[number];
 
+// ---------- tickets ----------
+
+export const ticketsConfigSchema = z.object({
+  enabled: z.boolean().default(false),
+  /** Salon où le panneau d'ouverture est publié (informatif ; la publication est explicite). */
+  panelChannelId: snowflake.nullable().default(null),
+  /** Salon recevant l'annonce de fermeture (transcription disponible dans le tableau de bord). */
+  logChannelId: snowflake.nullable().default(null),
+  /** Plafond total de tickets ouverts par membre, toutes catégories confondues. */
+  maxOpenTotalPerUser: z.number().int().min(1).max(20).default(3),
+});
+export type TicketsConfig = z.infer<typeof ticketsConfigSchema>;
+
 /** Modules configurables. Chaque tâche ajoute son schéma ici. */
 export const MODULE_SCHEMAS = {
   moderation: moderationConfigSchema,
@@ -146,6 +159,7 @@ export const MODULE_SCHEMAS = {
   roles: rolesConfigSchema,
   automod: automodConfigSchema,
   security: securityConfigSchema,
+  tickets: ticketsConfigSchema,
 } as const;
 export type ModuleName = keyof typeof MODULE_SCHEMAS;
 export const MODULE_NAMES = Object.keys(MODULE_SCHEMAS) as ModuleName[];

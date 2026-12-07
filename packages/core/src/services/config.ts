@@ -17,6 +17,7 @@ const WRITE_PERMISSION: Record<ModuleName, PermissionKey> = {
   roles: 'config.write',
   automod: 'automod.write',
   security: 'security.write',
+  tickets: 'ticket.manage',
 };
 
 type Json = Record<string, unknown>;
@@ -54,6 +55,10 @@ function references(name: ModuleName, value: unknown): { channels: string[]; rol
     if (v.alertChannelId) out.channels.push(v.alertChannelId);
     out.channels.push(...v.lockdownExemptChannelIds);
   }
+  if (name === 'tickets') {
+    const v = value as { panelChannelId: string | null; logChannelId: string | null };
+    out.channels.push(...[v.panelChannelId, v.logChannelId].filter((c): c is string => !!c));
+  }
   if (name === 'roles') {
     const v = value as { joinRoleIds: string[]; conditionalRoles: { roleId: string }[] };
     out.roles.push(...v.joinRoleIds, ...v.conditionalRoles.map((c) => c.roleId));
@@ -62,7 +67,7 @@ function references(name: ModuleName, value: unknown): { channels: string[]; rol
 }
 
 /** Garde-fou : les modules désactivés refusent proprement leurs opérations. */
-export async function assertModuleEnabled(ctx: ServiceContext, name: 'logging' | 'roles' | 'automod' | 'security'): Promise<void> {
+export async function assertModuleEnabled(ctx: ServiceContext, name: 'logging' | 'roles' | 'automod' | 'security' | 'tickets'): Promise<void> {
   const cfg = await loadModuleConfig(ctx, name);
   if (!cfg.enabled) throw new ValidationError('Ce module est désactivé dans la configuration.');
 }

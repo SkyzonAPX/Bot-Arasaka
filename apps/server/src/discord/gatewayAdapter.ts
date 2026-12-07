@@ -260,6 +260,49 @@ export class DiscordJsGateway implements DiscordGateway {
     await call(() => channel.permissionOverwrites.edit(g.roles.everyone, { SendMessages: value }, { reason }));
   }
 
+  async createPrivateChannel(
+    input: { name: string; parentId?: string | undefined; topic?: string | undefined; userIds: string[]; roleIds: string[] },
+    reason?: string,
+  ): Promise<{ id: string }> {
+    const g = await this.guild();
+    const view = ['ViewChannel', 'SendMessages', 'ReadMessageHistory', 'AttachFiles'] as const;
+    const channel = await call(() =>
+      g.channels.create({
+        name: input.name.slice(0, 90),
+        type: ChannelType.GuildText,
+        ...(input.parentId ? { parent: input.parentId } : {}),
+        ...(input.topic ? { topic: input.topic.slice(0, 1000) } : {}),
+        reason,
+        permissionOverwrites: [
+          { id: g.roles.everyone.id, deny: ['ViewChannel'] },
+          { id: this.client.user!.id, allow: [...view, 'ManageChannels'] },
+          ...input.userIds.map((id) => ({ id, allow: [...view] })),
+          ...input.roleIds.map((id) => ({ id, allow: [...view] })),
+        ],
+      }),
+    );
+    return { id: channel.id };
+  }
+
+  async setChannelAccess(channelId: string, userId: string, allow: boolean, reason?: string): Promise<void> {
+    const channel = await call(() => this.client.channels.fetch(channelId));
+    if (!channel || !('permissionOverwrites' in channel)) throw new DiscordFailureError('Salon introuvable.');
+    if (allow) await call(() => channel.permissionOverwrites.edit(userId, { ViewChannel: true, SendMessages: true, ReadMessageHistory: true }, { reason }));
+    else await call(() => channel.permissionOverwrites.delete(userId, reason));
+  }
+
+  async deleteChannel(channelId: string, reason?: string): Promise<boolean> {
+    try {
+      const channel = await this.client.channels.fetch(channelId);
+      if (!channel) return false;
+      await channel.delete(reason);
+      return true;
+    } catch (error) {
+      if (isUnknown(error, 10003)) return false;
+      return wrapError(error);
+    }
+  }
+
   async setChannelLock(channelId: string, locked: boolean, reason?: string): Promise<void> {
     const channel = await call(() => this.client.channels.fetch(channelId));
     if (!channel || !('permissionOverwrites' in channel)) throw new DiscordFailureError('Salon introuvable.');

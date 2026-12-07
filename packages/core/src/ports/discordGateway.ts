@@ -113,4 +113,11 @@ export interface DiscordGateway {
   createRole(input: RoleInput, reason?: string): Promise<GatewayRole>;
   editRole(roleId: string, input: RoleInput, reason?: string): Promise<GatewayRole>;
   listChannels(): Promise<GatewayChannel[]>;
+
+  /** Crée un salon textuel visible uniquement des utilisateurs/rôles listés (et du bot). */
+  createPrivateChannel(input: { name: string; parentId?: string | undefined; topic?: string | undefined; userIds: string[]; roleIds: string[] }, reason?: string): Promise<{ id: string }>;
+  /** Donne ou retire l'accès d'un utilisateur à un salon privé. */
+  setChannelAccess(channelId: string, userId: string, allow: boolean, reason?: string): Promise<void>;
+  /** Supprime un salon ; `false` s'il n'existe déjà plus. */
+  deleteChannel(channelId: string, reason?: string): Promise<boolean>;
 }

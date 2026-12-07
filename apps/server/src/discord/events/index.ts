@@ -2,6 +2,7 @@ import type { ServiceContext } from '@arasaka/core';
 import { Events, type Client } from 'discord.js';
 import { registerAutomodEvents } from './automod';
 import { registerSecurityEvents } from './security';
+import { registerTicketEvents } from './tickets';
 import { registerLoggingEvents } from './logging';
 import { registerMemberEvents } from './members';
 import { executeCommand, type CommandRegistry, type CommandRuntime } from '../commands/registry';
@@ -28,6 +29,7 @@ export function registerDiscordEvents(deps: EventDeps): void {
   registerLoggingEvents(client, services);
   registerAutomodEvents(client, services);
   registerSecurityEvents(client, services);
+  registerTicketEvents(client, services);
 
   client.once(Events.ClientReady, (ready) => {
     services.logger.info({ tag: ready.user.tag }, 'bot connecté');

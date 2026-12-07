@@ -9,7 +9,7 @@ const require = createRequire(import.meta.url);
 const here = path.dirname(fileURLToPath(import.meta.url));
 const schemaPath = path.resolve(here, '../../prisma/schema.prisma');
 
-const DEFAULT_URL = 'postgresql://arasaka:arasaka_dev@localhost:54329/arasaka?schema=public';
+const DEFAULT_URL = 'postgresql://arasaka:arasaka_dev@localhost:55432/arasaka?schema=public';
 
 export interface TestDb {
   prisma: PrismaClient;
