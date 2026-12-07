@@ -49,9 +49,15 @@ export function registerSanctionRoutes(app: FastifyInstance, deps: ApiDeps): voi
     return { ok: true };
   });
 
-  app.get<{ Querystring: { targetId?: string } }>('/api/v1/cases', { preHandler: guard }, (req) =>
-    listCases(ctx, req.auth!.actor, req.query.targetId ? { targetId: req.query.targetId } : {}),
-  );
+  app.get('/api/v1/cases', { preHandler: guard }, (req) => {
+    const q = z.object({
+      targetId: z.string().max(64).optional(),
+      status: z.enum(['open', 'closed']).optional(),
+      assignee: z.string().max(64).optional(),
+    }).parse(req.query);
+    const assigneeId = q.assignee === 'me' ? req.auth!.actor.discordUserId : q.assignee;
+    return listCases(ctx, req.auth!.actor, { targetId: q.targetId, status: q.status, assigneeId });
+  });
   app.post('/api/v1/cases', { preHandler: guard }, (req) => {
     const body = caseBodySchema.parse(req.body);
     return openCase(ctx, req.auth!.actor, body.title ? { targetId: body.targetId, title: body.title } : { targetId: body.targetId });

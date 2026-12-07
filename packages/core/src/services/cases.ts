@@ -36,10 +36,22 @@ export async function closeCase(ctx: ServiceContext, actor: Actor, caseId: strin
   await audit(ctx, { actor, action: 'case.close', meta: { caseId } });
 }
 
-export async function listCases(ctx: ServiceContext, actor: Actor, filter: { targetId?: string } = {}) {
+export interface CaseFilter {
+  targetId?: string | undefined;
+  status?: 'open' | 'closed' | undefined;
+  /** Identifiant d'un modérateur, ou `none` pour les dossiers sans responsable. */
+  assigneeId?: string | undefined;
+}
+
+export async function listCases(ctx: ServiceContext, actor: Actor, filter: CaseFilter = {}) {
   await requirePermission(ctx, actor, 'sanction.view');
   const rows = await ctx.prisma.modCase.findMany({
-    where: { guildId: ctx.guildId, ...(filter.targetId ? { targetId: filter.targetId } : {}) },
+    where: {
+      guildId: ctx.guildId,
+      ...(filter.targetId ? { targetId: filter.targetId } : {}),
+      ...(filter.status ? { status: filter.status } : {}),
+      ...(filter.assigneeId ? { assigneeId: filter.assigneeId === 'none' ? null : filter.assigneeId } : {}),
+    },
     orderBy: { createdAt: 'desc' },
     include: { _count: { select: { sanctions: true } } },
     take: 200,

@@ -7,7 +7,7 @@ Base `/api/v1`, JSON, authentification par cookie de session + en-tête `x-csrf-
 | Session | `GET auth/login`, `POST auth/logout`, `GET me`, `GET/DELETE me/sessions[/:id]` |
 | Accès | `GET access`, `PUT/DELETE access/mappings/:roleId`, `PUT/DELETE access/users/:userId` |
 | Membres | `GET members`, `GET members/:id`, `POST members/:id/{warn,timeout,untimeout,kick,ban,unban,role,nickname,dm,voice-disconnect,note}`, `POST members/bulk/{prepare,execute}`, `DELETE notes/:noteId` |
-| Sanctions | `GET sanctions[/:id]`, `POST sanctions/:id/revert`, `GET/POST cases`, `POST cases/:id/{attach,close}`, `GET overview` |
+| Sanctions | `GET sanctions[/:id]`, `POST sanctions/:id/revert`, `GET/POST cases` (filtres `status`, `assignee=me|none|<id>`), `POST cases/:id/{attach,close}`, `GET overview` |
 | Fiche membre | `GET members` (curseur, filtres avancés), `GET members/export`, `PUT members/:id/{tags,category,trust,watch,roles}`, `PUT cases/:caseId/assignee`, `GET members/:id/{permissions,timeline,analytics,activity,voice,roles-history,nicknames}` |
 | Audit / staff | `GET audit[/:id]`, `GET audit/export`, `GET audit/export-expired`, `GET staff/{activity,compare}`, `GET automations/events` |
 | Journaux | `GET logs`, `GET logs/export` |
