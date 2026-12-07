@@ -1,0 +1,31 @@
+import type { ServiceContext } from '@arasaka/core';
+import { Events, type Client } from 'discord.js';
+import { executeCommand, type CommandRegistry, type CommandRuntime } from '../commands/registry';
+
+export interface EventDeps {
+  client: Client;
+  registry: CommandRegistry;
+  services: ServiceContext;
+  runtime: CommandRuntime;
+}
+
+/** Branche les événements Discord. Les modules ajoutent leurs écouteurs ici (un fichier par domaine). */
+export function registerDiscordEvents(deps: EventDeps): void {
+  const { client, registry, services, runtime } = deps;
+
+  client.on(Events.InteractionCreate, (interaction) => {
+    if (!interaction.isChatInputCommand()) return;
+    executeCommand(registry, interaction, services, runtime).catch((error: unknown) => {
+      services.logger.error({ err: error }, 'échec du traitement de l’interaction');
+    });
+  });
+
+  client.once(Events.ClientReady, (ready) => {
+    services.logger.info({ tag: ready.user.tag }, 'bot connecté');
+    void services.bus.emit({ type: 'bot.status', guildId: services.guildId, at: new Date(), data: { online: true } });
+  });
+
+  client.on(Events.ShardDisconnect, () => {
+    void services.bus.emit({ type: 'bot.status', guildId: services.guildId, at: new Date(), data: { online: false } });
+  });
+}

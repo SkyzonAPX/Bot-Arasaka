@@ -1,0 +1,64 @@
+import {
+  EventBus,
+  createLogger,
+  getPrisma,
+  grantsForActor,
+  loadEnv,
+  resolveAccess,
+  type ServiceContext,
+} from '@arasaka/core';
+import { buildApp } from './api/app';
+import { createDiscordOAuthClient } from './api/auth/oauth';
+import { createDiscordClient } from './discord/client';
+import { buildRegistry } from './discord/commands';
+import { registerDiscordEvents } from './discord/events';
+import { DiscordJsGateway } from './discord/gatewayAdapter';
+
+const env = loadEnv(process.env);
+const logger = createLogger(env.LOG_LEVEL);
+
+const client = createDiscordClient({ presence: env.ENABLE_PRESENCE_INTENT });
+const bus = new EventBus((error) => logger.error({ err: error }, 'abonné d’événement défaillant'));
+
+const ctx: ServiceContext = {
+  prisma: getPrisma(),
+  gateway: new DiscordJsGateway(client, env.DISCORD_GUILD_ID),
+  bus,
+  logger,
+  guildId: env.DISCORD_GUILD_ID,
+  ownerIds: env.OWNER_DISCORD_IDS,
+  now: () => new Date(),
+  grantsFor: (actor) => grantsForActor(ctx, actor),
+};
+
+registerDiscordEvents({
+  client,
+  registry: buildRegistry(),
+  services: ctx,
+  runtime: { client, startedAt: new Date(), version: process.env.npm_package_version ?? 'dev' },
+});
+
+const app = buildApp({
+  ctx,
+  config: { publicUrl: env.PUBLIC_URL, sessionSecret: env.SESSION_SECRET },
+  oauth: createDiscordOAuthClient({
+    clientId: env.DISCORD_CLIENT_ID,
+    clientSecret: env.DISCORD_CLIENT_SECRET,
+    redirectUri: `${env.PUBLIC_URL}/api/v1/auth/callback`,
+  }),
+  accessResolver: (id) => resolveAccess(ctx, id),
+});
+
+await client.login(env.DISCORD_TOKEN);
+await app.listen({ port: env.PORT, host: env.HOST });
+logger.info({ port: env.PORT }, 'API démarrée');
+
+async function shutdown(signal: string): Promise<void> {
+  logger.info({ signal }, 'arrêt en cours');
+  await app.close();
+  await client.destroy();
+  await ctx.prisma.$disconnect();
+  process.exit(0);
+}
+process.on('SIGINT', () => void shutdown('SIGINT'));
+process.on('SIGTERM', () => void shutdown('SIGTERM'));

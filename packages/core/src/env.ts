@@ -27,6 +27,8 @@ const schema = z.object({
   OWNER_DISCORD_IDS: csv,
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),
   ENABLE_PRESENCE_INTENT: bool,
+  PORT: z.coerce.number().int().min(1).max(65535).default(4000),
+  HOST: z.string().default('0.0.0.0'),
 });
 
 export type Env = z.infer<typeof schema>;
