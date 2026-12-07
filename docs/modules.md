@@ -15,3 +15,13 @@
 | Confidentialité | — | `/privacy erase` | Admin+ |
 
 Les mentions de masse (`@everyone`, `@here`, rôles) ne sont jamais autorisées dans les messages envoyés par le bot.
+
+## Pilotage quotidien (ajouts)
+
+- **Intelligence de modération** (`/moderation/insights`, `sanction.view`) : récidivistes, score de risque 0–100, action suggérée (barème d'escalade, jamais exécutée automatiquement), tendance et charge par modérateur. Les sanctions annulées sont ignorées.
+- **Analytique** (`/analytics`, `activity.read`) : messages, membres actifs, arrivées/départs, vocal et sanctions, comparés à la période précédente de même durée ; pics horaires et hebdomadaires (UTC), salons les plus actifs. Compteurs agrégés, aucun contenu de message.
+- **Dossiers** (`/cases`, `sanction.view`) : liste filtrable par statut et responsable, assignation (`sanction.revert`) et fermeture (`member.warn`).
+- **Notifications** (cloche du bandeau) : alertes de sécurité (warning/critical, 7 jours) et tickets ouverts sans responsable, filtrés par permission ; l'état « lu » est enregistré par utilisateur (`User.notificationsSeenAt`).
+- **Recherche Ctrl+K** : en plus des membres, cas par numéro (`#12`), motif ou identifiant de membre, tickets par numéro ou sujet (selon `sanction.view` / `ticket.read`). Recherche par sous-chaîne sans index dédié : adaptée à des dizaines de milliers de lignes ; au-delà, prévoir un index `pg_trgm`.
+- **Vues enregistrées** (audit, membres) : filtres nommés stockés dans le navigateur, par utilisateur (non synchronisés entre appareils).
+- **Règles personnalisées** (Configuration → Automatisations) : « N sanctions de types X sur M jours → alerte ou ouverture de dossier », désactivées et en simulation par défaut, jamais de sanction automatique.
