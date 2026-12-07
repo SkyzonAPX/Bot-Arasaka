@@ -6,3 +6,4 @@ export * from './tickets';
 export * from './messages';
 export * from './embed';
 export * from './audit';
+export * from './timeline';
