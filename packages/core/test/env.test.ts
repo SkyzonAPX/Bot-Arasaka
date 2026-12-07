@@ -14,7 +14,8 @@ const valid = {
 
 describe('loadEnv', () => {
   it('lève en nommant la variable manquante sans afficher de valeur', () => {
-    const { DISCORD_TOKEN: _omit, ...rest } = valid;
+    const rest: Record<string, string | undefined> = { ...valid };
+    delete rest.DISCORD_TOKEN;
     let message = '';
     try {
       loadEnv(rest);
