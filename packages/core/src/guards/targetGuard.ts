@@ -29,3 +29,14 @@ export async function assertCanActOn(
     throw new HierarchyError('Ce membre a un rang égal ou supérieur à celui du bot.');
   }
 }
+
+/** Variante pour les acteurs non humains (automod, système) : seules les protections du bot s'appliquent. */
+export async function assertBotCanActOn(gateway: DiscordGateway, targetId: string): Promise<void> {
+  const [bot, target] = await Promise.all([gateway.getBotMember(), gateway.getMember(targetId)]);
+  if (!target) throw new NotFoundError('Membre introuvable sur le serveur.');
+  if (target.id === bot.id) throw new HierarchyError('Le bot ne peut pas agir sur lui-même.');
+  if (target.isOwner) throw new HierarchyError('Le propriétaire du serveur est protégé.');
+  if (target.highestRolePosition >= bot.highestRolePosition) {
+    throw new HierarchyError('Ce membre a un rang égal ou supérieur à celui du bot.');
+  }
+}

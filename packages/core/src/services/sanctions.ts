@@ -301,3 +301,17 @@ export async function getSanctionHistory(ctx: ServiceContext, actor: Actor, id: 
   if (!sanction) throw new NotFoundError('Sanction introuvable.');
   return sanction;
 }
+
+/** Clôt (REVERTED) les sanctions actives d'un type pour un membre, sans effet Discord (déjà fait par l'appelant). */
+export async function closeActiveSanctions(
+  ctx: ServiceContext,
+  targetId: string,
+  type: SanctionType,
+  actorId: string,
+): Promise<number> {
+  const active = await ctx.prisma.sanction.findMany({ where: { guildId: ctx.guildId, targetId, type, status: 'ACTIVE' } });
+  for (const s of active) {
+    await setStatus(ctx, s, 'REVERTED', 'reverted', actorId, { revertedBy: actorId, revertedAt: ctx.now() });
+  }
+  return active.length;
+}
