@@ -88,7 +88,7 @@ function validateDuration(ms: number, max: number, label: string): void {
   if (ms > max) throw new ValidationError(`${label} : durée maximale dépassée (${Math.floor(max / DAY_MS)} jours).`);
 }
 
-async function guardMember(ctx: ServiceContext, actor: Actor, permission: PermissionKey, targetId: string): Promise<void> {
+export async function guardMember(ctx: ServiceContext, actor: Actor, permission: PermissionKey, targetId: string): Promise<void> {
   await requirePermission(ctx, actor, permission, { targetId });
   if (isHuman(actor)) await assertCanActOn(ctx.gateway, actor.discordUserId, targetId);
   else await assertBotCanActOn(ctx.gateway, targetId);
@@ -254,7 +254,7 @@ export async function setNickname(
   return { sanction };
 }
 
-async function guardRole(ctx: ServiceContext, actor: Actor, roleId: string): Promise<void> {
+export async function guardRole(ctx: ServiceContext, actor: Actor, roleId: string): Promise<void> {
   const roles = await ctx.gateway.listRoles();
   const role = roles.find((r) => r.id === roleId);
   if (!role) throw new NotFoundError('Rôle introuvable.');

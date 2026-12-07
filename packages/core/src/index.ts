@@ -40,3 +40,4 @@ export * from './services/retention';
 export { ActivityIngestor } from './activity/ingestor';
 export type { IngestItem, IngestOptions, IngestStats, IngestTable } from './activity/ingestor';
 export * from './services/activity';
+export * from './services/memberProfile';

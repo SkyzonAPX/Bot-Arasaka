@@ -4,6 +4,7 @@ import type { ServiceContext } from '../context';
 import { ForbiddenError, NotFoundError, ValidationError } from '../errors';
 import type { GatewayMember } from '../ports/discordGateway';
 import { audit, requirePermission } from './audit';
+import { listTags, recordSensitiveRead } from './memberProfile';
 import type { Page } from './sanctions';
 
 export interface MemberView {
@@ -168,7 +169,10 @@ export async function getMemberProfile(ctx: ServiceContext, actor: Actor, userId
   const canSanctions = grants.has('sanction.view');
   const canNotes = grants.has('member.note');
   const canAudit = grants.has('log.read');
-  const [sanctions, activeWarns, notes, actions, banned] = await Promise.all([
+  const canTags = grants.has('member.tags');
+  const canInternal = grants.has('member.profile');
+  const canActivity = grants.has('activity.read');
+  const [sanctions, activeWarns, notes, actions, banned, tags, nicknameHistory, staffInterventions] = await Promise.all([
     canSanctions
       ? ctx.prisma.sanction.findMany({ where: { guildId: ctx.guildId, targetId: userId }, orderBy: { caseNumber: 'desc' }, take: 50 })
       : Promise.resolve(null),
@@ -182,7 +186,14 @@ export async function getMemberProfile(ctx: ServiceContext, actor: Actor, userId
       ? ctx.prisma.auditLog.findMany({ where: { guildId: ctx.guildId, targetId: userId }, orderBy: { createdAt: 'desc' }, take: 50 })
       : Promise.resolve(null),
     live ? Promise.resolve(false) : ctx.gateway.isBanned(userId),
+    canTags ? listTags(ctx, userId) : Promise.resolve(null),
+    canActivity
+      ? ctx.prisma.nicknameChange.findMany({ where: { guildId: ctx.guildId, userId }, orderBy: { at: 'desc' }, take: 20 })
+      : Promise.resolve(null),
+    grants.has('audit.read') ? ctx.prisma.auditLog.count({ where: { guildId: ctx.guildId, targetId: userId } }) : Promise.resolve(null),
   ]);
+  if (notes) await recordSensitiveRead(ctx, actor, { kind: 'notes', targetId: userId });
+  if (canInternal) await recordSensitiveRead(ctx, actor, { kind: 'profile', targetId: userId });
 
   return {
     userId,
@@ -203,6 +214,16 @@ export async function getMemberProfile(ctx: ServiceContext, actor: Actor, userId
     activeWarns,
     notes,
     actions,
+    tags,
+    category: canInternal ? (profile?.category ?? null) : null,
+    trustLevel: canInternal ? (profile?.trustLevel ?? 0) : null,
+    watchStatus: canInternal ? (profile?.watchStatus ?? 'none') : null,
+    messageCount: canActivity ? (profile?.messageCount ?? 0) : null,
+    lastActivityAt: canActivity ? (profile?.lastActivityAt ?? null) : null,
+    presence: live?.presence ?? null,
+    nicknameHistory,
+    moderationStatus: canSanctions ? { activeWarns: activeWarns ?? 0, timeoutUntil: live?.timeoutUntil ?? null, banned } : null,
+    staffInterventions,
   };
 }
 

@@ -131,6 +131,7 @@ model ModCase {
   title     String?
   status    String     @default("open")
   openedBy  String
+  assigneeId String?
   createdAt DateTime   @default(now())
   closedAt  DateTime?
   sanctions Sanction[]

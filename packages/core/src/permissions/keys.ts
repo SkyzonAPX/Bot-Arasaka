@@ -28,6 +28,14 @@ export const ALL_PERMISSIONS = [
   'access.manage',
   'messages.manage',
   'bot.settings',
+  'member.tags',
+  'member.profile',
+  'activity.read',
+  'activity.export',
+  'audit.read',
+  'audit.export',
+  'audit.settings',
+  'staff.stats',
 ] as const;
 
 export type PermissionKey = (typeof ALL_PERMISSIONS)[number];

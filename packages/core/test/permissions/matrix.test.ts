@@ -28,6 +28,9 @@ const MODERATOR: PermissionKey[] = [
   'member.timeout',
   'member.kick',
   'message.purge',
+  'member.tags',
+  'activity.read',
+  'audit.read',
 ];
 
 const MOD_LEAD: PermissionKey[] = [
@@ -40,6 +43,10 @@ const MOD_LEAD: PermissionKey[] = [
   'log.export',
   'automod.write',
   'ticket.manage',
+  'member.profile',
+  'staff.stats',
+  'activity.export',
+  'audit.export',
 ];
 
 const SUPPORT: PermissionKey[] = [
