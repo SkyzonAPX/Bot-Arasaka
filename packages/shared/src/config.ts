@@ -23,3 +23,78 @@ export const moderationConfigSchema = z.object({
 export type ModerationConfig = z.infer<typeof moderationConfigSchema>;
 
 export const defaultModerationConfig: ModerationConfig = moderationConfigSchema.parse({});
+
+// ---------- journalisation ----------
+
+export const LOG_CATEGORIES = [
+  'member_join',
+  'member_leave',
+  'ban',
+  'unban',
+  'timeout',
+  'warn',
+  'nickname',
+  'member_roles',
+  'message_delete',
+  'message_edit',
+  'channel',
+  'server_role',
+  'permissions',
+  'moderator_action',
+  'anti_raid',
+  'automatic',
+  'voice',
+] as const;
+export type LogCategory = (typeof LOG_CATEGORIES)[number];
+
+export const LOG_CATEGORY_LABELS: Record<LogCategory, string> = {
+  member_join: 'Arrivées',
+  member_leave: 'Départs',
+  ban: 'Bannissements',
+  unban: 'Débannissements',
+  timeout: 'Exclusions temporaires',
+  warn: 'Avertissements',
+  nickname: 'Pseudonymes',
+  member_roles: 'Rôles des membres',
+  message_delete: 'Messages supprimés',
+  message_edit: 'Messages modifiés',
+  channel: 'Salons',
+  server_role: 'Rôles du serveur',
+  permissions: 'Permissions',
+  moderator_action: 'Actions des modérateurs',
+  anti_raid: 'Anti-raid',
+  automatic: 'Actions automatiques',
+  voice: 'Vocal',
+};
+
+const snowflake = z.string().regex(/^\d{5,25}$/, 'Identifiant Discord invalide');
+
+export const loggingConfigSchema = z.object({
+  enabled: z.boolean().default(true),
+  /** Conserve le contenu des messages supprimés / modifiés (désactivé par défaut : donnée sensible). */
+  logMessages: z.boolean().default(false),
+  /** Salon de destination par catégorie ; sans salon, la catégorie n'est enregistrée qu'en base. */
+  channels: z.partialRecord(z.enum(LOG_CATEGORIES), snowflake).default({}),
+  ignoredChannelIds: z.array(snowflake).max(200).default([]),
+  retentionDays: z.number().int().min(1).max(3650).default(90),
+});
+export type LoggingConfig = z.infer<typeof loggingConfigSchema>;
+export const defaultLoggingConfig: LoggingConfig = loggingConfigSchema.parse({});
+
+// ---------- bot ----------
+
+export const botConfigSchema = z.object({
+  /** Active l'affichage de la présence des membres (nécessite l'intent privilégié « Presence »). */
+  enablePresence: z.boolean().default(false),
+});
+export type BotConfig = z.infer<typeof botConfigSchema>;
+export const defaultBotConfig: BotConfig = botConfigSchema.parse({});
+
+/** Modules configurables. Chaque tâche ajoute son schéma ici. */
+export const MODULE_SCHEMAS = {
+  moderation: moderationConfigSchema,
+  logging: loggingConfigSchema,
+  bot: botConfigSchema,
+} as const;
+export type ModuleName = keyof typeof MODULE_SCHEMAS;
+export const MODULE_NAMES = Object.keys(MODULE_SCHEMAS) as ModuleName[];
