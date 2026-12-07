@@ -6,6 +6,8 @@ import { registerWebSocket } from './ws';
 import { registerSecurity } from './plugins/security';
 import { registerAccessRoutes } from './routes/access';
 import { registerAuthRoutes } from './routes/auth';
+import { registerMemberRoutes } from './routes/members';
+import { registerSanctionRoutes } from './routes/sanctions';
 import { registerMeRoutes } from './routes/me';
 import type { ApiDeps } from './types';
 
@@ -27,6 +29,8 @@ export function buildApp(deps: ApiDeps): FastifyInstance {
     registerAuthRoutes(instance, deps);
     registerMeRoutes(instance, deps);
     registerAccessRoutes(instance, deps);
+    registerMemberRoutes(instance, deps);
+    registerSanctionRoutes(instance, deps);
     registerWebSocket(instance, deps);
   });
   return app;

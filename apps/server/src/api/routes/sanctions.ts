@@ -1,0 +1,45 @@
+import {
+  attachToCase, closeCase, getOverview, getSanctionHistory, listCases, listSanctions, openCase, revertSanction,
+} from '@arasaka/core';
+import { caseBodySchema, revertBodySchema, sanctionQuerySchema } from '@arasaka/shared';
+import type { FastifyInstance } from 'fastify';
+import { requireSession } from '../auth/guard';
+import type { ApiDeps } from '../types';
+
+export function registerSanctionRoutes(app: FastifyInstance, deps: ApiDeps): void {
+  const guard = requireSession(deps);
+  const { ctx } = deps;
+
+  app.get('/api/v1/overview', { preHandler: guard }, (req) => getOverview(ctx, req.auth!.actor));
+
+  app.get('/api/v1/sanctions', { preHandler: guard }, (req) => {
+    const { page, pageSize, target, ...rest } = sanctionQuerySchema.parse(req.query);
+    const filter = Object.fromEntries(Object.entries({ ...rest, targetQuery: target }).filter(([, v]) => v !== undefined));
+    return listSanctions(ctx, req.auth!.actor, filter, { page, pageSize });
+  });
+  app.get<{ Params: { id: string } }>('/api/v1/sanctions/:id', { preHandler: guard }, (req) =>
+    getSanctionHistory(ctx, req.auth!.actor, req.params.id),
+  );
+  app.post<{ Params: { id: string } }>('/api/v1/sanctions/:id/revert', { preHandler: guard }, async (req) => {
+    const body = revertBodySchema.parse(req.body ?? {});
+    await revertSanction(ctx, req.auth!.actor, req.params.id, body.reason);
+    return { ok: true };
+  });
+
+  app.get<{ Querystring: { targetId?: string } }>('/api/v1/cases', { preHandler: guard }, (req) =>
+    listCases(ctx, req.auth!.actor, req.query.targetId ? { targetId: req.query.targetId } : {}),
+  );
+  app.post('/api/v1/cases', { preHandler: guard }, (req) => {
+    const body = caseBodySchema.parse(req.body);
+    return openCase(ctx, req.auth!.actor, body.title ? { targetId: body.targetId, title: body.title } : { targetId: body.targetId });
+  });
+  app.post<{ Params: { id: string }; Body: { sanctionId?: string } }>('/api/v1/cases/:id/attach', { preHandler: guard }, async (req) => {
+    const sanctionId = String((req.body as { sanctionId?: string } | undefined)?.sanctionId ?? '');
+    await attachToCase(ctx, req.auth!.actor, sanctionId, req.params.id);
+    return { ok: true };
+  });
+  app.post<{ Params: { id: string } }>('/api/v1/cases/:id/close', { preHandler: guard }, async (req) => {
+    await closeCase(ctx, req.auth!.actor, req.params.id);
+    return { ok: true };
+  });
+}
