@@ -3,6 +3,7 @@
 import { ChevronDown, Keyboard, LogOut, Menu, Search, UserRound } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { NotificationBell } from '@/components/NotificationBell';
 import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown';
@@ -51,6 +52,7 @@ export function Topbar({ onMenu, onSearch, onShortcuts }: { onMenu: () => void; 
       </button>
       <div className="flex items-center gap-1">
         <PlatformStatus />
+        <NotificationBell />
         <Tooltip label="Raccourcis clavier ( ? )" side="bottom">
           <Button variant="ghost" size="icon" onClick={onShortcuts} aria-label="Raccourcis clavier" className="hidden sm:inline-flex">
             <Keyboard className="h-4 w-4" />

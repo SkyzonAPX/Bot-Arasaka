@@ -50,3 +50,4 @@ export * from './services/automations';
 export * from './services/memberHistory';
 export * from './services/moderationInsights';
 export * from './services/globalSearch';
+export * from './services/notifications';

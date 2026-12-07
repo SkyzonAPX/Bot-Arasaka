@@ -1,5 +1,5 @@
 import {
-  attachToCase, closeCase, getOverview, getSanctionHistory, globalSearch, listCases, listSanctions, moderationInsights, openCase, revertSanction,
+  attachToCase, closeCase, getOverview, getSanctionHistory, globalSearch, listCases, listNotifications, markNotificationsSeen, listSanctions, moderationInsights, openCase, revertSanction,
 } from '@arasaka/core';
 import { caseBodySchema, revertBodySchema, sanctionQuerySchema } from '@arasaka/shared';
 import type { FastifyInstance } from 'fastify';
@@ -16,6 +16,12 @@ export function registerSanctionRoutes(app: FastifyInstance, deps: ApiDeps): voi
   app.get('/api/v1/moderation/insights', { preHandler: guard }, (req) => {
     const q = z.object({ days: z.coerce.number().int().optional(), limit: z.coerce.number().int().optional() }).parse(req.query);
     return moderationInsights(ctx, req.auth!.actor, q);
+  });
+
+  app.get('/api/v1/notifications', { preHandler: guard }, (req) => listNotifications(ctx, req.auth!.actor));
+  app.post('/api/v1/notifications/seen', { preHandler: guard }, async (req) => {
+    await markNotificationsSeen(ctx, req.auth!.actor);
+    return { ok: true };
   });
 
   app.get('/api/v1/search', { preHandler: guard }, (req) => {

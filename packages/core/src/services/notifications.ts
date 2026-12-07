@@ -1,0 +1,60 @@
+import type { Actor } from '../actor';
+import type { ServiceContext } from '../context';
+
+export interface NotificationItem {
+  id: string;
+  kind: 'security' | 'ticket';
+  level: 'info' | 'warning' | 'critical';
+  title: string;
+  detail: string;
+  href: string;
+  at: Date;
+  unread: boolean;
+}
+
+const DAY = 86_400_000;
+const LIMIT = 15;
+
+/**
+ * Centre de notifications : flux dérivé des données réelles (alertes de sécurité des 7 derniers jours,
+ * tickets ouverts sans responsable), filtré par les permissions de l'acteur. L'état « lu » est enregistré par utilisateur.
+ */
+export async function listNotifications(ctx: ServiceContext, actor: Actor): Promise<{ items: NotificationItem[]; unread: number; seenAt: Date | null }> {
+  const grants = await ctx.grantsFor(actor);
+  const user = await ctx.prisma.user.findUnique({ where: { id: actor.discordUserId }, select: { notificationsSeenAt: true } });
+  const seenAt = user?.notificationsSeenAt ?? null;
+  const since = new Date(ctx.now().getTime() - 7 * DAY);
+  const items: NotificationItem[] = [];
+
+  if (grants.has('security.read')) {
+    const events = await ctx.prisma.securityEvent.findMany({
+      where: { guildId: ctx.guildId, createdAt: { gte: since }, level: { in: ['warning', 'critical'] } },
+      orderBy: { createdAt: 'desc' }, take: LIMIT,
+    });
+    for (const e of events) {
+      items.push({
+        id: `sec:${e.id}`, kind: 'security', level: e.level === 'critical' ? 'critical' : 'warning',
+        title: `Alerte sécurité · ${e.kind}`, detail: e.summary, href: '/security', at: e.createdAt, unread: !seenAt || e.createdAt > seenAt,
+      });
+    }
+  }
+  if (grants.has('ticket.read')) {
+    const tickets = await ctx.prisma.ticket.findMany({
+      where: { guildId: ctx.guildId, status: 'open', assigneeId: null },
+      orderBy: { createdAt: 'desc' }, take: LIMIT, select: { id: true, number: true, subject: true, createdAt: true },
+    });
+    for (const t of tickets) {
+      items.push({
+        id: `tic:${t.id}`, kind: 'ticket', level: 'info', title: `Ticket #${t.number} sans responsable`,
+        detail: t.subject ?? 'Sans sujet', href: `/tickets/${t.id}`, at: t.createdAt, unread: !seenAt || t.createdAt > seenAt,
+      });
+    }
+  }
+  items.sort((a, b) => b.at.getTime() - a.at.getTime());
+  const top = items.slice(0, LIMIT);
+  return { items: top, unread: top.filter((i) => i.unread).length, seenAt };
+}
+
+export async function markNotificationsSeen(ctx: ServiceContext, actor: Actor): Promise<void> {
+  await ctx.prisma.user.updateMany({ where: { id: actor.discordUserId }, data: { notificationsSeenAt: ctx.now() } });
+}

@@ -48,6 +48,8 @@ model User {
   avatar      String?
   createdAt   DateTime  @default(now())
   lastLoginAt DateTime?
+  /// Dernière consultation du centre de notifications (sert à compter les non lues).
+  notificationsSeenAt DateTime?
   sessions    Session[]
 }
 
