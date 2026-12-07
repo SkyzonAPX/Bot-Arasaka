@@ -1,0 +1,246 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum SanctionType {
+  WARN
+  TIMEOUT
+  KICK
+  BAN
+  UNBAN
+  SOFTBAN
+  PURGE
+  LOCK
+  UNLOCK
+  SLOWMODE
+  NICKNAME
+  ROLE
+  VOICE_DISCONNECT
+  CUSTOM
+}
+
+enum SanctionStatus {
+  ACTIVE
+  EXPIRED
+  REVERTED
+  DONE
+}
+
+/// Configuration par serveur + compteur de numéros de cas.
+model GuildConfig {
+  guildId     String   @id
+  caseCounter Int      @default(0)
+  config      Json     @default("{}")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model User {
+  id          String    @id
+  username    String
+  globalName  String?
+  avatar      String?
+  createdAt   DateTime  @default(now())
+  lastLoginAt DateTime?
+  sessions    Session[]
+}
+
+model Session {
+  /// Hash SHA-256 de l'identifiant porté par le cookie.
+  id                String    @id
+  userId            String
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  csrfToken         String
+  createdAt         DateTime  @default(now())
+  lastSeenAt        DateTime  @default(now())
+  expiresAt         DateTime
+  absoluteExpiresAt DateTime
+  revokedAt         DateTime?
+  ip                String?
+  userAgent         String?
+
+  @@index([userId])
+}
+
+model DashboardRole {
+  id          String   @id @default(cuid())
+  guildId     String
+  name        String
+  permissions String[]
+  builtin     Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  @@unique([guildId, name])
+}
+
+model DashboardAccess {
+  id        String   @id @default(cuid())
+  guildId   String
+  userId    String
+  roleName  String
+  grant     String[]
+  deny      String[]
+  createdBy String?
+  createdAt DateTime @default(now())
+
+  @@unique([guildId, userId])
+}
+
+model DiscordRoleMapping {
+  id            String @id @default(cuid())
+  guildId       String
+  discordRoleId String
+  roleName      String
+
+  @@unique([guildId, discordRoleId])
+}
+
+model MemberProfile {
+  guildId           String
+  userId            String
+  username          String
+  displayName       String?
+  avatar            String?
+  banner            String?
+  joinedAt          DateTime?
+  accountCreatedAt  DateTime?
+  leftAt            DateTime?
+  lastActivityAt    DateTime?
+  roleIds           String[]
+  erasedAt          DateTime?
+  updatedAt         DateTime  @updatedAt
+
+  @@id([guildId, userId])
+  @@index([guildId, joinedAt])
+}
+
+model ModCase {
+  id        String     @id @default(cuid())
+  guildId   String
+  targetId  String
+  title     String?
+  status    String     @default("open")
+  openedBy  String
+  createdAt DateTime   @default(now())
+  closedAt  DateTime?
+  sanctions Sanction[]
+
+  @@index([guildId, targetId])
+}
+
+model Sanction {
+  id              String         @id @default(cuid())
+  guildId         String
+  caseNumber      Int
+  type            SanctionType
+  status          SanctionStatus @default(ACTIVE)
+  targetId        String
+  moderatorId     String
+  reason          String?
+  source          String
+  durationSeconds Int?
+  expiresAt       DateTime?
+  caseId          String?
+  modCase         ModCase?       @relation(fields: [caseId], references: [id], onDelete: SetNull)
+  revertedBy      String?
+  revertedAt      DateTime?
+  createdAt       DateTime       @default(now())
+  events          SanctionEvent[]
+
+  @@unique([guildId, caseNumber])
+  @@index([guildId, targetId])
+  @@index([guildId, moderatorId])
+  @@index([guildId, type, createdAt])
+  @@index([status, expiresAt])
+}
+
+model SanctionEvent {
+  id         String   @id @default(cuid())
+  sanctionId String
+  sanction   Sanction @relation(fields: [sanctionId], references: [id], onDelete: Cascade)
+  guildId    String
+  action     String
+  actorId    String
+  before     Json?
+  after      Json?
+  createdAt  DateTime @default(now())
+
+  @@index([sanctionId])
+}
+
+model StaffNote {
+  id        String   @id @default(cuid())
+  guildId   String
+  targetId  String
+  authorId  String
+  content   String
+  createdAt DateTime @default(now())
+
+  @@index([guildId, targetId])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  guildId   String
+  actorId   String
+  source    String
+  action    String
+  outcome   String   @default("success")
+  targetId  String?
+  before    Json?
+  after     Json?
+  meta      Json?
+  ip        String?
+  userAgent String?
+  createdAt DateTime @default(now())
+
+  @@index([guildId, createdAt])
+  @@index([guildId, actorId])
+  @@index([guildId, targetId])
+}
+
+model LogEntry {
+  id        String   @id @default(cuid())
+  guildId   String
+  category  String
+  actorId   String?
+  targetId  String?
+  summary   String
+  data      Json     @default("{}")
+  createdAt DateTime @default(now())
+
+  @@index([guildId, category, createdAt])
+}
+
+model ScheduledJob {
+  id        String    @id @default(cuid())
+  guildId   String
+  type      String
+  runAt     DateTime
+  payload   Json      @default("{}")
+  status    String    @default("pending")
+  attempts  Int       @default(0)
+  lastError String?
+  dedupeKey String?   @unique
+  lockedAt  DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([status, runAt])
+}
+
+model MemberSnapshot {
+  id          String   @id @default(cuid())
+  guildId     String
+  at          DateTime @default(now())
+  memberCount Int
+  onlineCount Int?
+  joins       Int      @default(0)
+  leaves      Int      @default(0)
+
+  @@index([guildId, at])
+}
