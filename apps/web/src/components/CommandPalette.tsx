@@ -1,7 +1,7 @@
 'use client';
 
 import { Command } from 'cmdk';
-import { CornerDownLeft, Keyboard, LogOut, PanelLeft, UserRound } from 'lucide-react';
+import { CornerDownLeft, Gavel, Keyboard, LifeBuoy, LogOut, PanelLeft, UserRound } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Avatar } from '@/components/ui/avatar';
@@ -10,6 +10,8 @@ import { apiFetch } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { visibleNav } from '@/lib/nav';
 import type { CursorPage, MemberRow } from '@/lib/types';
+
+interface SearchHit { kind: 'sanction' | 'ticket'; id: string; title: string; subtitle: string; href: string }
 
 export interface PaletteActions { toggleSidebar: () => void; openShortcuts: () => void }
 
@@ -26,7 +28,9 @@ export function CommandPalette({ open, onOpenChange, actions }: { open: boolean;
   const { can, logout } = useAuth();
   const [value, setValue] = useState('');
   const [members, setMembers] = useState<MemberRow[]>([]);
+  const [hits, setHits] = useState<SearchHit[]>([]);
   const canMembers = can('member.view');
+  const canRecords = can('sanction.view') || can('ticket.read');
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -57,6 +61,24 @@ export function CommandPalette({ open, onOpenChange, actions }: { open: boolean;
     };
   }, [value, open, canMembers]);
 
+  useEffect(() => {
+    const q = value.trim();
+    if (!open || !canRecords || q.length < 1) {
+      setHits([]);
+      return;
+    }
+    let stale = false;
+    const timer = setTimeout(() => {
+      apiFetch<SearchHit[]>(`/api/v1/search?${new URLSearchParams({ q })}`)
+        .then((res) => !stale && setHits(res))
+        .catch(() => !stale && setHits([]));
+    }, 220);
+    return () => {
+      stale = true;
+      clearTimeout(timer);
+    };
+  }, [value, open, canRecords]);
+
   const run = (fn: () => void) => () => {
     onOpenChange(false);
     setValue('');
@@ -77,7 +99,7 @@ export function CommandPalette({ open, onOpenChange, actions }: { open: boolean;
       <Command.Input
         value={value}
         onValueChange={setValue}
-        placeholder="Rechercher un membre, une page, une action…"
+        placeholder="Membre, cas #, ticket, page, action…"
         className="w-full border-b border-line bg-transparent px-4 py-3.5 text-sm outline-none placeholder:text-faint"
       />
       <Command.List className="max-h-[22rem] overflow-auto p-2">
@@ -89,6 +111,17 @@ export function CommandPalette({ open, onOpenChange, actions }: { open: boolean;
                 <Avatar src={m.avatar} name={m.displayName ?? m.username} size="xs" />
                 <span className="text-fg">{m.displayName ?? m.username}</span>
                 <span className="font-mono text-[11px] text-faint">{m.userId}</span>
+              </Command.Item>
+            ))}
+          </Group>
+        )}
+        {hits.length > 0 && (
+          <Group title="Sanctions et tickets">
+            {hits.map((h) => (
+              <Command.Item key={`${h.kind}-${h.id}`} value={`${value} ${h.kind} ${h.title} ${h.subtitle}`} onSelect={run(() => router.push(h.href))} className={item}>
+                {h.kind === 'sanction' ? <Gavel className="h-4 w-4" aria-hidden /> : <LifeBuoy className="h-4 w-4" aria-hidden />}
+                <span className="text-fg">{h.title}</span>
+                <span className="truncate text-[11px] text-faint">{h.subtitle}</span>
               </Command.Item>
             ))}
           </Group>

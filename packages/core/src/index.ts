@@ -49,3 +49,4 @@ export * from './services/staffStats';
 export * from './services/automations';
 export * from './services/memberHistory';
 export * from './services/moderationInsights';
+export * from './services/globalSearch';
