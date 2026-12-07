@@ -33,12 +33,12 @@ enum SanctionStatus {
 
 /// Configuration par serveur + compteur de numéros de cas.
 model GuildConfig {
-  guildId     String   @id
-  caseCounter Int      @default(0)
-  ticketCounter Int    @default(0)
-  config      Json     @default("{}")
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  guildId       String   @id
+  caseCounter   Int      @default(0)
+  ticketCounter Int      @default(0)
+  config        Json     @default("{}")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 }
 
 model User {
@@ -102,19 +102,23 @@ model DiscordRoleMapping {
 }
 
 model MemberProfile {
-  guildId           String
-  userId            String
-  username          String
-  displayName       String?
-  avatar            String?
-  banner            String?
-  joinedAt          DateTime?
-  accountCreatedAt  DateTime?
-  leftAt            DateTime?
-  lastActivityAt    DateTime?
-  roleIds           String[]
-  erasedAt          DateTime?
-  updatedAt         DateTime  @updatedAt
+  guildId          String
+  userId           String
+  username         String
+  displayName      String?
+  avatar           String?
+  banner           String?
+  joinedAt         DateTime?
+  accountCreatedAt DateTime?
+  leftAt           DateTime?
+  lastActivityAt   DateTime?
+  roleIds          String[]
+  category         String?
+  trustLevel       Int       @default(0)
+  watchStatus      String    @default("none")
+  messageCount     Int       @default(0)
+  erasedAt         DateTime?
+  updatedAt        DateTime  @updatedAt
 
   @@id([guildId, userId])
   @@index([guildId, joinedAt])
@@ -135,11 +139,11 @@ model ModCase {
 }
 
 model Sanction {
-  id              String         @id @default(cuid())
+  id              String          @id @default(cuid())
   guildId         String
   caseNumber      Int
   type            SanctionType
-  status          SanctionStatus @default(ACTIVE)
+  status          SanctionStatus  @default(ACTIVE)
   targetId        String
   moderatorId     String
   reason          String?
@@ -147,12 +151,12 @@ model Sanction {
   durationSeconds Int?
   expiresAt       DateTime?
   caseId          String?
-  modCase         ModCase?       @relation(fields: [caseId], references: [id], onDelete: SetNull)
+  modCase         ModCase?        @relation(fields: [caseId], references: [id], onDelete: SetNull)
   revertedBy      String?
   revertedAt      DateTime?
   /// Données propres au type (roleId, channelId, messages supprimés…).
   meta            Json?
-  createdAt       DateTime       @default(now())
+  createdAt       DateTime        @default(now())
   events          SanctionEvent[]
 
   @@unique([guildId, caseNumber])
@@ -188,23 +192,31 @@ model StaffNote {
 }
 
 model AuditLog {
-  id        String   @id @default(cuid())
-  guildId   String
-  actorId   String
-  source    String
-  action    String
-  outcome   String   @default("success")
-  targetId  String?
-  before    Json?
-  after     Json?
-  meta      Json?
-  ip        String?
-  userAgent String?
-  createdAt DateTime @default(now())
+  id            String   @id @default(cuid())
+  guildId       String
+  actorId       String
+  source        String
+  action        String
+  outcome       String   @default("success")
+  targetId      String?
+  before        Json?
+  after         Json?
+  meta          Json?
+  ip            String?
+  userAgent     String?
+  createdAt     DateTime @default(now())
+  correlationId String?
+  commandId     String?
+  reason        String?
+  oldValue      Json?
+  newValue      Json?
 
   @@index([guildId, createdAt])
-  @@index([guildId, actorId])
-  @@index([guildId, targetId])
+  @@index([guildId, actorId, createdAt])
+  @@index([guildId, targetId, createdAt])
+  @@index([guildId, source, createdAt])
+  @@index([guildId, action, createdAt])
+  @@index([correlationId])
 }
 
 model LogEntry {
@@ -266,16 +278,16 @@ model BulkToken {
 
 /// Contenu des messages conservé uniquement si le module de journalisation des messages est activé.
 model MessageLog {
-  id          String    @id @default(cuid())
-  guildId     String
-  messageId   String
-  channelId   String
-  authorId    String
-  content     String
+  id        String    @id @default(cuid())
+  guildId   String
+  messageId String
+  channelId String
+  authorId  String
+  content   String
   /// Versions successives du contenu avant chaque modification.
-  edits       Json      @default("[]")
-  createdAt   DateTime  @default(now())
-  deletedAt   DateTime?
+  edits     Json      @default("[]")
+  createdAt DateTime  @default(now())
+  deletedAt DateTime?
 
   @@unique([guildId, messageId])
   @@index([guildId, createdAt])
@@ -283,28 +295,28 @@ model MessageLog {
 }
 
 model AutomodRule {
-  id               String   @id @default(cuid())
+  id               String       @id @default(cuid())
   guildId          String
   name             String
   type             String
-  enabled          Boolean  @default(false)
+  enabled          Boolean      @default(false)
   /// Simulation : la règle journalise ses détections sans agir.
-  simulate         Boolean  @default(true)
-  config           Json     @default("{}")
-  actions          Json     @default("[]")
+  simulate         Boolean      @default(true)
+  config           Json         @default("{}")
+  actions          Json         @default("[]")
   exemptRoleIds    String[]
   exemptUserIds    String[]
   exemptChannelIds String[]
   createdBy        String
-  createdAt        DateTime @default(now())
-  updatedAt        DateTime @updatedAt
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
   hits             AutomodHit[]
 
   @@index([guildId, enabled])
 }
 
 model AutomodHit {
-  id           String      @id @default(cuid())
+  id           String       @id @default(cuid())
   guildId      String
   ruleId       String?
   rule         AutomodRule? @relation(fields: [ruleId], references: [id], onDelete: SetNull)
@@ -315,8 +327,8 @@ model AutomodHit {
   messageId    String?
   reason       String
   simulated    Boolean
-  actionsTaken Json        @default("[]")
-  createdAt    DateTime    @default(now())
+  actionsTaken Json         @default("[]")
+  createdAt    DateTime     @default(now())
 
   @@index([guildId, createdAt])
   @@index([guildId, userId])
@@ -346,41 +358,41 @@ model ProtectionState {
 }
 
 model TicketCategory {
-  id             String   @id @default(cuid())
-  guildId        String
-  name           String
-  description    String?
+  id              String   @id @default(cuid())
+  guildId         String
+  name            String
+  description     String?
   /// Rôles Discord du staff de la catégorie (vide : tout détenteur de ticket.manage).
-  staffRoleIds   String[]
+  staffRoleIds    String[]
   parentChannelId String?
-  maxOpenPerUser Int      @default(1)
-  welcomeMessage String?
-  enabled        Boolean  @default(true)
-  createdAt      DateTime @default(now())
-  tickets        Ticket[]
+  maxOpenPerUser  Int      @default(1)
+  welcomeMessage  String?
+  enabled         Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  tickets         Ticket[]
 
   @@index([guildId])
 }
 
 model Ticket {
-  id         String           @id @default(cuid())
-  guildId    String
-  number     Int
-  categoryId String
-  category   TicketCategory   @relation(fields: [categoryId], references: [id], onDelete: Restrict)
-  channelId  String?
-  openerId   String
-  assigneeId String?
-  subject    String?
-  status     String           @default("open")
-  createdAt  DateTime         @default(now())
-  closedAt   DateTime?
-  closedBy   String?
-  closeReason String?
+  id           String              @id @default(cuid())
+  guildId      String
+  number       Int
+  categoryId   String
+  category     TicketCategory      @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  channelId    String?
+  openerId     String
+  assigneeId   String?
+  subject      String?
+  status       String              @default("open")
+  createdAt    DateTime            @default(now())
+  closedAt     DateTime?
+  closedBy     String?
+  closeReason  String?
   participants TicketParticipant[]
-  messages   TicketMessage[]
-  transcript TicketTranscript?
-  rating     TicketRating?
+  messages     TicketMessage[]
+  transcript   TicketTranscript?
+  rating       TicketRating?
 
   @@unique([guildId, number])
   @@index([guildId, status])
@@ -469,17 +481,17 @@ model RolePanel {
 }
 
 model Poll {
-  id        String    @id @default(cuid())
+  id        String     @id @default(cuid())
   guildId   String
   channelId String
   messageId String?
   question  String
   options   Json
-  status    String    @default("open")
+  status    String     @default("open")
   closesAt  DateTime?
   closedAt  DateTime?
   createdBy String
-  createdAt DateTime  @default(now())
+  createdAt DateTime   @default(now())
   votes     PollVote[]
 
   @@index([guildId, status])
@@ -494,4 +506,126 @@ model PollVote {
   poll    Poll     @relation(fields: [pollId], references: [id], onDelete: Cascade)
 
   @@unique([pollId, userId])
+}
+
+model MemberTag {
+  guildId   String
+  userId    String
+  tag       String
+  createdBy String
+  createdAt DateTime @default(now())
+
+  @@id([guildId, userId, tag])
+  @@index([guildId, tag])
+}
+
+model RoleChange {
+  id      String   @id @default(cuid())
+  guildId String
+  userId  String
+  roleId  String
+  kind    String
+  actorId String?
+  origin  String   @default("discord")
+  source  String?
+  at      DateTime @default(now())
+
+  @@index([guildId, userId, at])
+  @@index([guildId, kind, at])
+}
+
+model NicknameChange {
+  id      String   @id @default(cuid())
+  guildId String
+  userId  String
+  oldNick String?
+  newNick String?
+  actorId String?
+  origin  String   @default("discord")
+  at      DateTime @default(now())
+
+  @@index([guildId, userId, at])
+}
+
+model MessageEvent {
+  id          String   @id @default(cuid())
+  guildId     String
+  userId      String
+  channelId   String
+  messageId   String
+  kind        String
+  length      Int      @default(0)
+  attachments Int      @default(0)
+  at          DateTime @default(now())
+
+  @@unique([guildId, messageId, kind, at])
+  @@index([guildId, userId, at])
+  @@index([guildId, kind, at])
+  @@index([guildId, channelId, at])
+}
+
+model MessageHourly {
+  guildId   String
+  userId    String
+  channelId String
+  hour      DateTime
+  count     Int      @default(0)
+
+  @@id([guildId, userId, channelId, hour])
+  @@index([guildId, hour])
+}
+
+model VoiceEvent {
+  id            String   @id @default(cuid())
+  guildId       String
+  userId        String
+  channelId     String?
+  kind          String
+  fromChannelId String?
+  origin        String   @default("discord")
+  at            DateTime @default(now())
+
+  @@index([guildId, userId, at])
+  @@index([guildId, kind, at])
+}
+
+model VoiceSession {
+  id          String    @id @default(cuid())
+  guildId     String
+  userId      String
+  channelId   String
+  startedAt   DateTime
+  endedAt     DateTime?
+  durationSec Int?
+  origin      String    @default("discord")
+
+  @@index([guildId, userId, startedAt])
+  @@index([guildId, endedAt])
+}
+
+model ActivityEvent {
+  id      String   @id @default(cuid())
+  guildId String
+  userId  String
+  type    String
+  data    Json?
+  origin  String   @default("discord")
+  at      DateTime @default(now())
+
+  @@index([guildId, userId, at])
+  @@index([guildId, type, at])
+}
+
+model AutomationEvent {
+  id        String   @id @default(cuid())
+  guildId   String
+  ruleId    String
+  userId    String?
+  simulated Boolean  @default(true)
+  outcome   String
+  detail    Json?
+  at        DateTime @default(now())
+
+  @@index([guildId, userId, at])
+  @@index([guildId, ruleId, at])
 }

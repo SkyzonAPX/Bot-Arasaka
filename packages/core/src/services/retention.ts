@@ -4,6 +4,7 @@ import type { Actor } from '../actor';
 import type { ServiceContext } from '../context';
 import { NotFoundError, ValidationError } from '../errors';
 import { audit, requirePermission } from './audit';
+import { withMaintenance } from '../db/maintenance';
 import { loadModuleConfig } from './config';
 
 const DAY_MS = 86_400_000;
@@ -66,30 +67,32 @@ export async function eraseMemberData(ctx: ServiceContext, actor: Actor, userId:
     (await ctx.prisma.messageLog.count({ where: { guildId: g, authorId: userId } }));
   if (known === 0) throw new NotFoundError('Aucune donnée enregistrée pour ce membre.');
 
-  await ctx.prisma.$transaction([
-    ctx.prisma.memberProfile.upsert({
+  await withMaintenance(ctx.prisma, async (tx) => {
+    await Promise.all([
+    tx.memberProfile.upsert({
       where: { guildId_userId: { guildId: g, userId } },
       create: { guildId: g, userId, username: ERASED, roleIds: [], erasedAt: ctx.now() },
       update: { username: ERASED, displayName: null, avatar: null, banner: null, roleIds: [], erasedAt: ctx.now() },
     }),
-    ctx.prisma.messageLog.updateMany({ where: { guildId: g, authorId: userId }, data: { authorId: ref, content: `[${ERASED}]`, edits: [] } }),
-    ctx.prisma.staffNote.deleteMany({ where: { guildId: g, targetId: userId } }),
-    ctx.prisma.sanction.updateMany({ where: { guildId: g, targetId: userId }, data: { targetId: ref } }),
-    ctx.prisma.modCase.updateMany({ where: { guildId: g, targetId: userId }, data: { targetId: ref } }),
-    ctx.prisma.logEntry.updateMany({ where: { guildId: g, targetId: userId }, data: { targetId: ref, summary: `[${ERASED}]`, data: {} } }),
-    ctx.prisma.logEntry.updateMany({ where: { guildId: g, actorId: userId }, data: { actorId: ref, summary: `[${ERASED}]`, data: {} } }),
-    ctx.prisma.auditLog.updateMany({ where: { guildId: g, targetId: userId }, data: { targetId: ref, before: Prisma.DbNull, after: Prisma.DbNull, meta: Prisma.DbNull } }),
-    ctx.prisma.automodHit.updateMany({ where: { guildId: g, userId }, data: { userId: ref } }),
-    ctx.prisma.pollVote.deleteMany({ where: { userId, poll: { guildId: g } } }),
-    ctx.prisma.ticketParticipant.deleteMany({ where: { userId, ticket: { guildId: g } } }),
-    ctx.prisma.ticketMessage.updateMany({ where: { authorId: userId, ticket: { guildId: g } }, data: { authorId: ref, authorName: ERASED, content: `[${ERASED}]` } }),
-    ctx.prisma.ticket.updateMany({ where: { guildId: g, openerId: userId }, data: { openerId: ref, subject: null } }),
-  ]);
+    tx.messageLog.updateMany({ where: { guildId: g, authorId: userId }, data: { authorId: ref, content: `[${ERASED}]`, edits: [] } }),
+    tx.staffNote.deleteMany({ where: { guildId: g, targetId: userId } }),
+    tx.sanction.updateMany({ where: { guildId: g, targetId: userId }, data: { targetId: ref } }),
+    tx.modCase.updateMany({ where: { guildId: g, targetId: userId }, data: { targetId: ref } }),
+    tx.logEntry.updateMany({ where: { guildId: g, targetId: userId }, data: { targetId: ref, summary: `[${ERASED}]`, data: {} } }),
+    tx.logEntry.updateMany({ where: { guildId: g, actorId: userId }, data: { actorId: ref, summary: `[${ERASED}]`, data: {} } }),
+    tx.auditLog.updateMany({ where: { guildId: g, targetId: userId }, data: { targetId: ref, before: Prisma.DbNull, after: Prisma.DbNull, meta: Prisma.DbNull } }),
+    tx.automodHit.updateMany({ where: { guildId: g, userId }, data: { userId: ref } }),
+    tx.pollVote.deleteMany({ where: { userId, poll: { guildId: g } } }),
+    tx.ticketParticipant.deleteMany({ where: { userId, ticket: { guildId: g } } }),
+    tx.ticketMessage.updateMany({ where: { authorId: userId, ticket: { guildId: g } }, data: { authorId: ref, authorName: ERASED, content: `[${ERASED}]` } }),
+    tx.ticket.updateMany({ where: { guildId: g, openerId: userId }, data: { openerId: ref, subject: null } }),
+    ]);
+  });
   // Les transcriptions figées contiennent le texte d'origine : on supprime celles des tickets où la personne apparaît.
   await ctx.prisma.ticketTranscript.deleteMany({
     where: { ticket: { guildId: g, OR: [{ openerId: ref }, { messages: { some: { authorId: ref } } }] } },
   });
-  await ctx.prisma.auditLog.updateMany({ where: { guildId: g, actorId: userId }, data: { actorId: ref } });
+  await withMaintenance(ctx.prisma, (tx) => tx.auditLog.updateMany({ where: { guildId: g, actorId: userId }, data: { actorId: ref } }));
   await ctx.prisma.user.updateMany({ where: { id: userId }, data: { username: ERASED, globalName: null, avatar: null } });
 
   // Trace d'audit non nominative : seule la référence hachée est conservée.

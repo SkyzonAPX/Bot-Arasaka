@@ -12,6 +12,10 @@ export interface AuditEntry {
   before?: unknown;
   after?: unknown;
   meta?: unknown;
+  reason?: string | undefined;
+  oldValue?: unknown;
+  newValue?: unknown;
+  correlationId?: string | undefined;
 }
 
 const SENSITIVE = /token|secret|password|authorization|cookie/i;
@@ -47,6 +51,11 @@ export async function audit(ctx: ServiceContext, entry: AuditEntry): Promise<voi
       meta: sanitize(entry.meta) ?? undefined,
       ip: entry.actor.ip ?? null,
       userAgent: entry.actor.userAgent ?? null,
+      reason: entry.reason ?? null,
+      oldValue: sanitize(entry.oldValue) ?? undefined,
+      newValue: sanitize(entry.newValue) ?? undefined,
+      correlationId: entry.correlationId ?? entry.actor.correlationId ?? null,
+      commandId: entry.actor.commandId ?? null,
       createdAt: ctx.now(),
     },
   });
