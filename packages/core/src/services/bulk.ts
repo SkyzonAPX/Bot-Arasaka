@@ -5,17 +5,21 @@ import { AppError, ForbiddenError, ValidationError } from '../errors';
 import { assertCanActOn } from '../guards/targetGuard';
 import type { PermissionKey } from '../permissions';
 import { audit, requirePermission } from './audit';
+import { addNote } from './members';
+import { addTag, removeTag } from './memberProfile';
 import * as moderation from './moderation';
 
 export const MAX_BULK_TARGETS = 25;
 export const BULK_TOKEN_TTL_MS = 5 * 60 * 1000;
 
-export type BulkAction = 'warn' | 'timeout' | 'kick' | 'ban' | 'role.add' | 'role.remove';
+export type BulkAction = 'warn' | 'timeout' | 'kick' | 'ban' | 'role.add' | 'role.remove' | 'tag.add' | 'tag.remove' | 'note.add';
 
 export interface BulkParams {
   reason?: string;
   durationMs?: number;
   roleId?: string;
+  tag?: string;
+  content?: string;
 }
 
 const BULK_PERMISSION: Record<BulkAction, PermissionKey> = {
@@ -25,6 +29,9 @@ const BULK_PERMISSION: Record<BulkAction, PermissionKey> = {
   ban: 'member.ban',
   'role.add': 'member.role',
   'role.remove': 'member.role',
+  'tag.add': 'member.tags',
+  'tag.remove': 'member.tags',
+  'note.add': 'member.note',
 };
 
 export interface BulkPreviewRow {
@@ -55,6 +62,8 @@ function validate(action: BulkAction, params: BulkParams): void {
   if (['warn', 'kick', 'ban'].includes(action) && !params.reason?.trim()) throw new ValidationError('Un motif est obligatoire.');
   if (action === 'timeout' && !(params.durationMs && params.durationMs > 0)) throw new ValidationError('Une durée est obligatoire.');
   if ((action === 'role.add' || action === 'role.remove') && !params.roleId) throw new ValidationError('Un rôle est obligatoire.');
+  if ((action === 'tag.add' || action === 'tag.remove') && !params.tag?.trim()) throw new ValidationError('Une étiquette est obligatoire.');
+  if (action === 'note.add' && !params.content?.trim()) throw new ValidationError('Le contenu de la note est obligatoire.');
 }
 
 /** Prévisualise une action groupée (aucun effet) et délivre un jeton à usage unique, lié à l'acteur. */
@@ -62,7 +71,7 @@ export async function prepareBulk(
   ctx: ServiceContext,
   actor: Actor,
   input: { action: BulkAction; targetIds: string[]; params?: BulkParams },
-): Promise<{ token: string; expiresAt: Date; preview: BulkPreviewRow[] }> {
+): Promise<{ token: string; expiresAt: Date; preview: BulkPreviewRow[]; consequences: string }> {
   const params = input.params ?? {};
   validate(input.action, params);
   await requirePermission(ctx, actor, BULK_PERMISSION[input.action]);
@@ -99,7 +108,7 @@ export async function prepareBulk(
     },
   });
   await audit(ctx, { actor, action: 'bulk.prepare', meta: { action: input.action, count: targetIds.length } });
-  return { token, expiresAt, preview };
+  return { token, expiresAt, preview, consequences: describeConsequences(input.action, params, preview.filter((p) => p.allowed).length) };
 }
 
 /** Exécute l'action liée au jeton : un échec sur une cible n'interrompt pas les autres. */
@@ -125,7 +134,7 @@ export async function executeBulk(ctx: ServiceContext, actor: Actor, token: stri
   const results: BulkResultRow[] = [];
   for (const targetId of row.targetIds) {
     try {
-      const res = await runOne(ctx, actor, action, targetId, params);
+      const res: { sanction?: { caseNumber: number } } = await runOne(ctx, actor, action, targetId, params);
       results.push({ targetId, ok: true, caseNumber: res.sanction?.caseNumber });
     } catch (error) {
       results.push({ targetId, ok: false, error: error instanceof AppError ? error.message : 'Erreur inattendue.' });
@@ -152,5 +161,28 @@ function runOne(ctx: ServiceContext, actor: Actor, action: BulkAction, targetId:
       return moderation.addRole(ctx, actor, { targetId, roleId: p.roleId ?? '', ...reason });
     case 'role.remove':
       return moderation.removeRole(ctx, actor, { targetId, roleId: p.roleId ?? '', ...reason });
+    case 'tag.add':
+      return addTag(ctx, actor, { userId: targetId, tag: p.tag ?? '' }).then(() => ({}));
+    case 'tag.remove':
+      return removeTag(ctx, actor, { userId: targetId, tag: p.tag ?? '' }).then(() => ({}));
+    case 'note.add':
+      return addNote(ctx, actor, { targetId, content: p.content ?? '' }).then(() => ({}));
+  }
+}
+
+/** Phrase décrivant l'effet de l'action, affichée avant confirmation. */
+export function describeConsequences(action: BulkAction, params: BulkParams, count: number): string {
+  const n = `${count} membre${count > 1 ? 's' : ''}`;
+  const minutes = params.durationMs ? Math.round(params.durationMs / 60_000) : 0;
+  switch (action) {
+    case 'warn': return `Un avertissement sera enregistré et envoyé en message privé à ${n}.`;
+    case 'timeout': return `${n} ne pourra plus écrire ni parler pendant ${minutes} min.`;
+    case 'kick': return `${n} sera expulsé du serveur (retour possible avec une invitation).`;
+    case 'ban': return `${n} sera banni${params.durationMs ? ` pendant ${minutes} min` : ' définitivement'}.`;
+    case 'role.add': return `Le rôle sera ajouté à ${n}.`;
+    case 'role.remove': return `Le rôle sera retiré à ${n}.`;
+    case 'tag.add': return `L’étiquette « ${params.tag ?? ''} » sera ajoutée à ${n} (visible du staff uniquement).`;
+    case 'tag.remove': return `L’étiquette « ${params.tag ?? ''} » sera retirée à ${n}.`;
+    case 'note.add': return `Une note interne sera ajoutée au dossier de ${n} (visible du staff uniquement).`;
   }
 }

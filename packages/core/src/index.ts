@@ -43,3 +43,4 @@ export * from './services/activity';
 export * from './services/memberProfile';
 export * from './services/timeline';
 export * from './services/memberAnalytics';
+export * from './services/memberSearch';
