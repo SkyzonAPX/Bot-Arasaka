@@ -14,6 +14,7 @@ const WRITE_PERMISSION: Record<ModuleName, PermissionKey> = {
   moderation: 'config.write',
   logging: 'config.write',
   bot: 'bot.settings',
+  roles: 'config.write',
 };
 
 type Json = Record<string, unknown>;
@@ -46,11 +47,15 @@ function references(name: ModuleName, value: unknown): { channels: string[]; rol
     const v = value as { channels: Record<string, string>; ignoredChannelIds: string[] };
     out.channels.push(...Object.values(v.channels), ...v.ignoredChannelIds);
   }
+  if (name === 'roles') {
+    const v = value as { joinRoleIds: string[]; conditionalRoles: { roleId: string }[] };
+    out.roles.push(...v.joinRoleIds, ...v.conditionalRoles.map((c) => c.roleId));
+  }
   return out;
 }
 
 /** Garde-fou : les modules désactivés refusent proprement leurs opérations. */
-export async function assertModuleEnabled(ctx: ServiceContext, name: 'logging'): Promise<void> {
+export async function assertModuleEnabled(ctx: ServiceContext, name: 'logging' | 'roles'): Promise<void> {
   const cfg = await loadModuleConfig(ctx, name);
   if (!cfg.enabled) throw new ValidationError('Ce module est désactivé dans la configuration.');
 }

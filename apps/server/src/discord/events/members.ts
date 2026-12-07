@@ -1,4 +1,4 @@
-import { recordMemberJoin, recordMemberLeave, syncMember, type ServiceContext } from '@arasaka/core';
+import { applyJoinRoles, recordMemberJoin, recordMemberLeave, syncMember, type ServiceContext } from '@arasaka/core';
 import { Events, type Client } from 'discord.js';
 
 /** Maintient `MemberProfile` à jour à partir des événements Discord. */
@@ -12,6 +12,7 @@ export function registerMemberEvents(client: Client, ctx: ServiceContext): void 
     guard('arrivée', async () => {
       const live = await ctx.gateway.getMember(member.id);
       if (live) await recordMemberJoin(ctx, live);
+      await applyJoinRoles(ctx, member.id);
     });
   });
 

@@ -90,11 +90,25 @@ export const botConfigSchema = z.object({
 export type BotConfig = z.infer<typeof botConfigSchema>;
 export const defaultBotConfig: BotConfig = botConfigSchema.parse({});
 
+// ---------- rôles ----------
+
+export const rolesConfigSchema = z.object({
+  enabled: z.boolean().default(true),
+  /** Rôles donnés à chaque arrivée. */
+  joinRoleIds: z.array(snowflake).max(10).default([]),
+  /** Retire les rôles d'arrivée après ce délai (ms) ; absent : jamais. */
+  joinRoleRemoveAfterMs: z.number().int().min(60_000).max(365 * 86_400_000).nullable().default(null),
+  /** Rôle donné à l'arrivée seulement si le compte a au moins cet âge. */
+  conditionalRoles: z.array(z.object({ roleId: snowflake, minAccountAgeDays: z.number().int().min(1).max(3650) })).max(10).default([]),
+});
+export type RolesConfig = z.infer<typeof rolesConfigSchema>;
+
 /** Modules configurables. Chaque tâche ajoute son schéma ici. */
 export const MODULE_SCHEMAS = {
   moderation: moderationConfigSchema,
   logging: loggingConfigSchema,
   bot: botConfigSchema,
+  roles: rolesConfigSchema,
 } as const;
 export type ModuleName = keyof typeof MODULE_SCHEMAS;
 export const MODULE_NAMES = Object.keys(MODULE_SCHEMAS) as ModuleName[];

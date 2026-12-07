@@ -1,4 +1,4 @@
-import { registerSanctionJobs, type JobRegistry } from '@arasaka/core';
+import { registerRoleJobs, registerSanctionJobs, type JobRegistry } from '@arasaka/core';
 
 /**
  * Enregistre tous les gestionnaires de tâches. À appeler AVANT `startJobRunner` :
@@ -6,4 +6,5 @@ import { registerSanctionJobs, type JobRegistry } from '@arasaka/core';
  */
 export function registerJobHandlers(registry: JobRegistry): void {
   registerSanctionJobs(registry);
+  registerRoleJobs(registry);
 }

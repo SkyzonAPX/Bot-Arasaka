@@ -74,3 +74,14 @@ export const logQuerySchema = z.object({
 });
 export const logExportQuerySchema = logQuerySchema.omit({ page: true, pageSize: true }).extend({ format: z.enum(['csv', 'json']).default('csv') });
 export const moduleParamSchema = z.enum(MODULE_NAMES as [string, ...string[]]);
+
+export const roleCreateBodySchema = z.object({
+  name: z.string().trim().min(1).max(100),
+  color: z.number().int().min(0).max(0xffffff).optional(),
+  hoist: z.boolean().optional(),
+  mentionable: z.boolean().optional(),
+  permissions: z.array(z.string().max(40)).max(60).optional(),
+});
+export const roleEditBodySchema = roleCreateBodySchema.partial();
+export const slowmodeBodySchema = z.object({ seconds: z.number().int().min(0).max(21600) });
+export const channelActionBodySchema = z.object({ reason: reason.optional() });
