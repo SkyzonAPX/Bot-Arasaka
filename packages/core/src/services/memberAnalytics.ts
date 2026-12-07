@@ -3,7 +3,7 @@ import type { ServiceContext } from '../context';
 import { ValidationError } from '../errors';
 import { requirePermission } from './audit';
 
-export interface Range { from: Date; to: Date }
+export interface DateRange { from: Date; to: Date }
 const DAY = 86_400_000;
 const MAX_RANGE_DAYS = 400;
 
@@ -13,13 +13,13 @@ interface PeriodStats {
   sanctions: number;
 }
 
-function check(r: Range): void {
+function check(r: DateRange): void {
   if (!(r.from < r.to)) throw new ValidationError('La période est invalide.');
   if ((r.to.getTime() - r.from.getTime()) / DAY > MAX_RANGE_DAYS) throw new ValidationError(`La période ne peut pas dépasser ${MAX_RANGE_DAYS} jours.`);
 }
 const dayKey = (d: Date) => d.toISOString().slice(0, 10);
 
-async function period(ctx: ServiceContext, userId: string, r: Range): Promise<PeriodStats> {
+async function period(ctx: ServiceContext, userId: string, r: DateRange): Promise<PeriodStats> {
   const g = ctx.guildId;
   const [days, hours, wdays, channels, sessions, sanctions] = await Promise.all([
     ctx.prisma.$queryRaw<{ day: Date; count: bigint }[]>`SELECT date_trunc('day', "hour") AS day, SUM("count") AS count FROM "MessageHourly" WHERE "guildId"=${g} AND "userId"=${userId} AND "hour" >= ${r.from} AND "hour" < ${r.to} GROUP BY 1 ORDER BY 1`,
@@ -52,7 +52,7 @@ async function period(ctx: ServiceContext, userId: string, r: Range): Promise<Pe
 }
 
 /** Statistiques individuelles : agrégats SQL sur `MessageHourly` et `VoiceSession`, jamais de balayage des événements bruts. */
-export async function getMemberAnalytics(ctx: ServiceContext, actor: Actor, userId: string, q: { from: Date; to: Date; compareTo?: Range | undefined }) {
+export async function getMemberAnalytics(ctx: ServiceContext, actor: Actor, userId: string, q: { from: Date; to: Date; compareTo?: DateRange | undefined }) {
   await requirePermission(ctx, actor, 'activity.read', { targetId: userId });
   check(q);
   if (q.compareTo) check(q.compareTo);

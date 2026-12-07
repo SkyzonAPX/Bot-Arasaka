@@ -44,3 +44,5 @@ export * from './services/memberProfile';
 export * from './services/timeline';
 export * from './services/memberAnalytics';
 export * from './services/memberSearch';
+export * from './services/auditLogs';
+export * from './services/staffStats';

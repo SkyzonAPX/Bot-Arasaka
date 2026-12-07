@@ -23,6 +23,8 @@ export function actorFor(req: FastifyRequest, discordUserId: string): Actor {
     discordUserId,
     ip: req.ip,
     userAgent: req.headers['user-agent'],
+    correlationId: req.id,
+    commandId: req.id,
   };
 }
 

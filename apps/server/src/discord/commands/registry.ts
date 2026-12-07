@@ -100,7 +100,7 @@ export async function executeCommand(
     return;
   }
 
-  const actor: Actor = { source: 'discord', discordUserId: interaction.user.id };
+  const actor: Actor = { source: 'discord', discordUserId: interaction.user.id, correlationId: interaction.id, commandId: interaction.id };
   const group = interaction.options.getSubcommandGroup(false);
   const sub = interaction.options.getSubcommand(false);
   const ephemeral = def.ephemeral ?? true;
