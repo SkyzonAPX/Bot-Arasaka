@@ -2,7 +2,6 @@
 
 import { toast } from 'sonner';
 import { TagEditor } from '@/components/TagEditor';
-import { Button } from '@/components/ui/button';
 import { apiFetch } from '@/lib/api';
 import { formatDate } from '@/lib/format';
 import type { MemberProfile } from '@/lib/types';

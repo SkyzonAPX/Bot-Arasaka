@@ -33,9 +33,9 @@ describe('auditParams', () => {
 
 describe('AutomationsSection', () => {
   it('démarre en simulation et envoie la configuration modifiée', async () => {
-    const onSave = vi.fn().mockResolvedValue(undefined);
+    const onSave = vi.fn<(b: AutomationsConfigDto) => Promise<void>>().mockResolvedValue(undefined);
     render(<AutomationsSection config={config} channels={[]} canWrite busy={false} onSave={onSave} />);
-    const sim = screen.getByLabelText('Simulation Alerte rafale de messages') as HTMLInputElement;
+    const sim = screen.getByLabelText<HTMLInputElement>('Simulation Alerte rafale de messages');
     expect(sim.checked).toBe(true);
     const user = userEvent.setup();
     await user.click(screen.getByLabelText('Activer Alerte rafale de messages'));
@@ -45,6 +45,6 @@ describe('AutomationsSection', () => {
   it('est en lecture seule sans permission', () => {
     render(<AutomationsSection config={config} channels={[]} canWrite={false} busy={false} onSave={vi.fn()} />);
     expect(screen.queryByRole('button', { name: 'Enregistrer' })).toBeNull();
-    expect((screen.getByLabelText('Activer Alerte rafale de messages') as HTMLInputElement).disabled).toBe(true);
+    expect(screen.getByLabelText<HTMLInputElement>('Activer Alerte rafale de messages').disabled).toBe(true);
   });
 });

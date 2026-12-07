@@ -34,7 +34,7 @@ export function AuditList({ fixed = {} }: { fixed?: Partial<AuditFilters> }) {
   const [f, setF] = useState<AuditFilters>(EMPTY);
   const [open, setOpen] = useState<AuditRowDto | null>(null);
   const params = auditParams({ ...f, ...fixed });
-  const { data, size, setSize, isLoading, isValidating, error } = useSWRInfinite<CursorPage<AuditRowDto>>(
+  const { data, size, setSize, isLoading, isValidating, error } = useSWRInfinite<CursorPage<AuditRowDto>, Error>(
     (_i, prev: CursorPage<AuditRowDto> | null) => {
       if (prev && !prev.nextCursor) return null;
       const p = new URLSearchParams(params);
