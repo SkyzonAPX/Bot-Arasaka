@@ -5,3 +5,6 @@ export type { Env } from './env';
 export { createLogger } from './logger';
 export type { AppLogger } from './logger';
 export * from './permissions';
+export * from './errors';
+export * from './guards/targetGuard';
+export type * from './ports/discordGateway';

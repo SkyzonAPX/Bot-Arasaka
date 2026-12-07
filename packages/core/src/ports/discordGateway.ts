@@ -1,0 +1,110 @@
+export interface GatewayGuild {
+  id: string;
+  name: string;
+  ownerId: string;
+  memberCount: number;
+  iconUrl?: string | undefined;
+}
+
+export interface GatewayRole {
+  id: string;
+  name: string;
+  color: number;
+  position: number;
+  permissions: string[];
+  managed: boolean;
+  hoist: boolean;
+  mentionable: boolean;
+  memberCount?: number | undefined;
+}
+
+export interface GatewayMember {
+  id: string;
+  username: string;
+  displayName: string;
+  nickname?: string | undefined;
+  avatarUrl?: string | undefined;
+  bannerUrl?: string | undefined;
+  joinedAt?: Date | undefined;
+  accountCreatedAt: Date;
+  roleIds: string[];
+  /** Position du rôle le plus haut (0 si aucun rôle). */
+  highestRolePosition: number;
+  isOwner: boolean;
+  isBot: boolean;
+  timeoutUntil?: Date | null | undefined;
+  presence?: 'online' | 'idle' | 'dnd' | 'offline' | undefined;
+}
+
+export interface GatewayChannel {
+  id: string;
+  name: string;
+  type: 'text' | 'voice' | 'category' | 'forum' | 'other';
+  parentId?: string | undefined;
+}
+
+export interface EmbedPayload {
+  title?: string;
+  description?: string;
+  url?: string;
+  color?: number;
+  fields?: { name: string; value: string; inline?: boolean }[];
+  footer?: { text: string; iconUrl?: string };
+  image?: { url: string };
+  thumbnail?: { url: string };
+  author?: { name: string; iconUrl?: string; url?: string };
+  timestamp?: string;
+}
+
+export interface MessagePayload {
+  content?: string;
+  embeds?: EmbedPayload[];
+  /** Boutons / menus : structure opaque interprétée par l'adaptateur. */
+  components?: unknown[];
+  /** Si absent, l'adaptateur n'autorise aucune mention de masse (@everyone/@here/rôles). */
+  allowMentions?: { users?: string[]; roles?: string[] };
+}
+
+export interface RoleInput {
+  name?: string;
+  color?: number;
+  hoist?: boolean;
+  mentionable?: boolean;
+  permissions?: string[];
+}
+
+/**
+ * Seul point d'accès à Discord pour le `core`. Implémenté par discord.js dans
+ * `apps/server`, et par `FakeGateway` dans les tests.
+ */
+export interface DiscordGateway {
+  getGuild(): Promise<GatewayGuild>;
+  getBotMember(): Promise<GatewayMember>;
+  getMember(userId: string): Promise<GatewayMember | null>;
+  listMembers(options: { query?: string; limit: number }): Promise<GatewayMember[]>;
+
+  banMember(userId: string, options: { reason?: string; deleteMessageSeconds?: number }): Promise<void>;
+  unbanMember(userId: string, reason?: string): Promise<void>;
+  kickMember(userId: string, reason?: string): Promise<void>;
+  /** `until = null` retire le timeout. */
+  timeoutMember(userId: string, until: Date | null, reason?: string): Promise<void>;
+  addRole(userId: string, roleId: string, reason?: string): Promise<void>;
+  removeRole(userId: string, roleId: string, reason?: string): Promise<void>;
+  setNickname(userId: string, nickname: string | null, reason?: string): Promise<void>;
+  disconnectVoice(userId: string, reason?: string): Promise<void>;
+
+  /** Renvoie le nombre de messages supprimés. */
+  purgeMessages(channelId: string, count: number, options?: { userId?: string }): Promise<number>;
+  setChannelLock(channelId: string, locked: boolean, reason?: string): Promise<void>;
+  setSlowmode(channelId: string, seconds: number, reason?: string): Promise<void>;
+
+  /** Renvoie `false` si les DM du membre sont fermés (jamais d'exception pour ce cas). */
+  sendDm(userId: string, payload: MessagePayload): Promise<boolean>;
+  sendMessage(channelId: string, payload: MessagePayload): Promise<{ id: string }>;
+  editMessage(channelId: string, messageId: string, payload: MessagePayload): Promise<void>;
+
+  listRoles(): Promise<GatewayRole[]>;
+  createRole(input: RoleInput, reason?: string): Promise<GatewayRole>;
+  editRole(roleId: string, input: RoleInput, reason?: string): Promise<GatewayRole>;
+  listChannels(): Promise<GatewayChannel[]>;
+}
