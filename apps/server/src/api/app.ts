@@ -1,6 +1,8 @@
+import websocket from '@fastify/websocket';
 import Fastify, { type FastifyBaseLogger, type FastifyInstance } from 'fastify';
 import { randomUUID } from 'node:crypto';
 import { registerErrorHandling } from './plugins/errors';
+import { registerWebSocket } from './ws';
 import { registerSecurity } from './plugins/security';
 import { registerAccessRoutes } from './routes/access';
 import { registerAuthRoutes } from './routes/auth';
@@ -19,11 +21,13 @@ export function buildApp(deps: ApiDeps): FastifyInstance {
     done();
   });
   registerErrorHandling(app);
+  void app.register(websocket, { options: { maxPayload: 1024 } });
   void app.register(async (instance) => {
     await registerSecurity(instance, deps.config);
     registerAuthRoutes(instance, deps);
     registerMeRoutes(instance, deps);
     registerAccessRoutes(instance, deps);
+    registerWebSocket(instance, deps);
   });
   return app;
 }

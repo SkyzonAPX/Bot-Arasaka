@@ -8,6 +8,7 @@ export const PUBLIC_URL = 'https://admin.example.com';
 
 export interface Harness {
   app: FastifyInstance;
+  ctx: ServiceContext;
   db: Awaited<ReturnType<typeof createTestDb>>;
   clock: { now: Date };
   access: { decision: AccessDecision };
@@ -40,7 +41,7 @@ export async function createHarness(
     prisma: db.prisma,
     gateway: options.gateway ?? new FakeGateway({ ownerId: 'o', botId: 'b' }),
     bus: new EventBus(),
-    logger: createLogger('silent'),
+    logger: createLogger(process.env.TEST_LOG ?? 'silent'),
     guildId: 'g1',
     ownerIds: options.ownerIds ?? [],
     now: () => new Date(clock.now),
@@ -72,6 +73,7 @@ export async function createHarness(
 
   return {
     app,
+    ctx,
     db,
     clock,
     access,

@@ -15,3 +15,5 @@ export type * from './events/types';
 export { audit, requirePermission, sanitize } from './services/audit';
 export type { AuditEntry } from './services/audit';
 export * from './services/access';
+export * from './services/scheduler';
+export { EVENT_PERMISSIONS } from './events/types';

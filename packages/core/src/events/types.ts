@@ -1,3 +1,5 @@
+import type { PermissionKey } from '../permissions';
+
 /** Carte des événements applicatifs. Les modules ajoutent ici leurs propres événements. */
 export interface EventMap {
   'config.changed': { module: string };
@@ -18,3 +20,16 @@ export type AppEvent = {
 }[EventType];
 
 export type EventOf<K extends EventType> = Extract<AppEvent, { type: K }>;
+
+/** Permission nécessaire pour recevoir un événement en temps réel (null : tout membre autorisé). */
+export const EVENT_PERMISSIONS: Record<EventType, PermissionKey | null> = {
+  'config.changed': 'config.read',
+  'audit.recorded': 'log.read',
+  'sanction.created': 'sanction.view',
+  'sanction.reverted': 'sanction.view',
+  'member.joined': 'member.view',
+  'member.left': 'member.view',
+  'security.alert': 'security.read',
+  'ticket.updated': 'ticket.read',
+  'bot.status': null,
+};
