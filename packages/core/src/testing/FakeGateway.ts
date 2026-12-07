@@ -141,6 +141,13 @@ export class FakeGateway implements DiscordGateway {
     return Promise.resolve(this.members.get(userId) ?? null);
   }
 
+  voiceStates: { userId: string; channelId: string }[] = [];
+
+  listVoiceStates(): Promise<{ userId: string; channelId: string }[]> {
+    this.enter('listVoiceStates', []);
+    return Promise.resolve([...this.voiceStates]);
+  }
+
   listMembers(options: { query?: string; limit: number }): Promise<GatewayMember[]> {
     this.enter('listMembers', [options]);
     const q = options.query?.toLowerCase();

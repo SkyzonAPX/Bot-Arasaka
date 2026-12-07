@@ -27,6 +27,7 @@ export class ActivityIngestor {
   private queue: IngestItem[] = [];
   private timer: NodeJS.Timeout | undefined;
   private flushing: Promise<void> | undefined;
+  private readonly hooks: (() => Promise<void>)[] = [];
   private readonly flushMs: number;
   private readonly batchSize: number;
   private readonly maxQueue: number;
@@ -45,6 +46,11 @@ export class ActivityIngestor {
     this.queue.push(item);
     this.stats.queued = this.queue.length;
     return true;
+  }
+
+  /** Fonction appelée à chaque flush (agrégats, sessions) : exécutée après l'écriture des lots. */
+  onFlush(hook: () => Promise<void>): void {
+    this.hooks.push(hook);
   }
 
   start(): void {
@@ -67,6 +73,20 @@ export class ActivityIngestor {
   }
 
   private async drain(): Promise<void> {
+    try {
+      await this.drainQueue();
+    } finally {
+      for (const hook of this.hooks) {
+        try {
+          await hook();
+        } catch (e) {
+          this.ctx.logger.warn({ err: e }, 'ingestion: crochet de flush en échec');
+        }
+      }
+    }
+  }
+
+  private async drainQueue(): Promise<void> {
     while (this.queue.length > 0) {
       const batch = this.queue.splice(0, this.batchSize);
       this.stats.queued = this.queue.length;

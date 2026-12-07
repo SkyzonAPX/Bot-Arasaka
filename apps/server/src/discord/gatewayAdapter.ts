@@ -152,6 +152,13 @@ export class DiscordJsGateway implements DiscordGateway {
     }
   }
 
+  async listVoiceStates(): Promise<{ userId: string; channelId: string }[]> {
+    const g = await this.guild();
+    return [...g.voiceStates.cache.values()]
+      .filter((v) => v.channelId && !v.member?.user.bot)
+      .map((v) => ({ userId: v.id, channelId: v.channelId as string }));
+  }
+
   async listMembers(options: { query?: string; limit: number }): Promise<GatewayMember[]> {
     const g = await this.guild();
     const limit = Math.min(Math.max(options.limit, 1), 1000);

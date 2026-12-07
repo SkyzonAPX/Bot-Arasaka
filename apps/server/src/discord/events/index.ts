@@ -1,5 +1,6 @@
-import type { ServiceContext } from '@arasaka/core';
+import type { ActivityIngestor, ServiceContext } from '@arasaka/core';
 import { Events, type Client } from 'discord.js';
+import { registerActivityEvents } from './activity';
 import { registerAutomodEvents } from './automod';
 import { registerSecurityEvents } from './security';
 import { registerTicketEvents } from './tickets';
@@ -15,11 +16,12 @@ export interface EventDeps {
   registry: CommandRegistry;
   services: ServiceContext;
   runtime: CommandRuntime;
+  ingestor: ActivityIngestor;
 }
 
 /** Branche les événements Discord. Les modules ajoutent leurs écouteurs ici (un fichier par domaine). */
 export function registerDiscordEvents(deps: EventDeps): void {
-  const { client, registry, services, runtime } = deps;
+  const { client, registry, services, runtime, ingestor } = deps;
 
   client.on(Events.InteractionCreate, (interaction) => {
     if (!interaction.isChatInputCommand()) return;
@@ -28,6 +30,7 @@ export function registerDiscordEvents(deps: EventDeps): void {
     });
   });
 
+  registerActivityEvents(client, services, ingestor); // avant les membres : lit `leftAt` avant sa remise à zéro
   registerMemberEvents(client, services);
   registerLoggingEvents(client, services);
   registerAutomodEvents(client, services);

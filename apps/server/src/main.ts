@@ -1,4 +1,5 @@
 import {
+  ActivityIngestor,
   EventBus,
   JobRegistry,
   createLogger,
@@ -36,7 +37,11 @@ const ctx: ServiceContext = {
   grantsFor: (actor) => grantsForActor(ctx, actor),
 };
 
+const ingestor = new ActivityIngestor(ctx);
+ingestor.start();
+
 registerDiscordEvents({
+  ingestor,
   client,
   registry: buildRegistry(),
   services: ctx,
@@ -70,6 +75,7 @@ async function shutdown(signal: string): Promise<void> {
   stopJobs();
   stopSnapshots();
   await app.close();
+  await ingestor.stop();
   await client.destroy();
   await ctx.prisma.$disconnect();
   process.exit(0);

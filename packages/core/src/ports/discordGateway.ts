@@ -83,6 +83,9 @@ export interface DiscordGateway {
   getMember(userId: string): Promise<GatewayMember | null>;
   listMembers(options: { query?: string; limit: number }): Promise<GatewayMember[]>;
 
+  /** Membres actuellement connectés à un salon vocal. */
+  listVoiceStates(): Promise<{ userId: string; channelId: string }[]>;
+
   isBanned(userId: string): Promise<boolean>;
   banMember(userId: string, options: { reason?: string; deleteMessageSeconds?: number }): Promise<void>;
   unbanMember(userId: string, reason?: string): Promise<void>;
