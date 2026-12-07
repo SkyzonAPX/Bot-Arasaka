@@ -8,3 +8,4 @@ export * from './embed';
 export * from './audit';
 export * from './timeline';
 export * from './memberSearch';
+export * from './automations';

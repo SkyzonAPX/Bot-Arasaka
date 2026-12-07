@@ -19,6 +19,7 @@ const WRITE_PERMISSION: Record<ModuleName, PermissionKey> = {
   security: 'security.write',
   tickets: 'ticket.manage',
   messages: 'messages.manage',
+  automations: 'audit.settings',
 };
 
 type Json = Record<string, unknown>;
@@ -63,6 +64,10 @@ function references(name: ModuleName, value: unknown): { channels: string[]; rol
   if (name === 'messages') {
     const v = value as { welcome: { channelId: string | null }; leave: { channelId: string | null } };
     out.channels.push(...[v.welcome.channelId, v.leave.channelId].filter((c): c is string => !!c));
+  }
+  if (name === 'automations') {
+    const v = value as { alertChannelId: string | null };
+    if (v.alertChannelId) out.channels.push(v.alertChannelId);
   }
   if (name === 'roles') {
     const v = value as { joinRoleIds: string[]; conditionalRoles: { roleId: string }[] };

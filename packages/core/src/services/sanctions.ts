@@ -6,6 +6,7 @@ import { nextCaseNumber } from '../db';
 import { NotFoundError, ValidationError } from '../errors';
 import type { PermissionKey } from '../permissions';
 import { audit, requirePermission } from './audit';
+import { onSanctionCreated } from './automations';
 import { loadModerationConfig } from './moderationConfig';
 import { schedule, type JobRegistry } from './scheduler';
 
@@ -110,6 +111,7 @@ export async function recordSanction(ctx: ServiceContext, input: RecordSanctionI
       moderatorId: sanction.moderatorId,
     },
   });
+  await onSanctionCreated(ctx, sanction); // alertes / annotation seulement, jamais bloquant
   return sanction;
 }
 

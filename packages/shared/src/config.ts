@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { automationsConfigSchema } from './automations';
 import { automodConfigSchema } from './automod';
 
 export const warnThresholdSchema = z.object({
@@ -180,6 +181,7 @@ export const MODULE_SCHEMAS = {
   security: securityConfigSchema,
   tickets: ticketsConfigSchema,
   messages: messagesConfigSchema,
+  automations: automationsConfigSchema,
 } as const;
 export type ModuleName = keyof typeof MODULE_SCHEMAS;
 export const MODULE_NAMES = Object.keys(MODULE_SCHEMAS) as ModuleName[];

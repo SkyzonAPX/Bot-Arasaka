@@ -1,5 +1,6 @@
 import {
   closeOrphanVoiceSessions,
+  onMessageBurst,
   recordMemberLifecycle,
   recordMessage,
   recordNicknameChange,
@@ -18,9 +19,26 @@ import { Events, type Client } from 'discord.js';
 export function registerActivityEvents(client: Client, ctx: ServiceContext, ing: ActivityIngestor): void {
   const here = (guildId: string | null | undefined) => guildId === ctx.guildId;
 
+  // Détection de rafale : fenêtre glissante en mémoire, la règle (seuils, simulation) est évaluée côté service.
+  const recent = new Map<string, number[]>();
+  const lastBurstCheck = new Map<string, number>();
+  const trackBurst = (userId: string) => {
+    const now = Date.now();
+    const times = (recent.get(userId) ?? []).filter((t) => now - t < 120_000);
+    times.push(now);
+    recent.set(userId, times);
+    const inWindow = times.filter((t) => now - t < 10_000).length;
+    if (inWindow >= 5 && now - (lastBurstCheck.get(userId) ?? 0) > 5_000) {
+      lastBurstCheck.set(userId, now);
+      void onMessageBurst(ctx, userId, inWindow);
+    }
+    if (recent.size > 5000) recent.clear();
+  };
+
   client.on(Events.MessageCreate, (m) => {
     if (!here(m.guildId)) return;
     recordMessage(ing, ctx, { messageId: m.id, channelId: m.channelId, userId: m.author.id, kind: 'create', length: m.content.length, attachments: m.attachments.size, isBot: m.author.bot });
+    if (!m.author.bot) trackBurst(m.author.id);
   });
   client.on(Events.MessageUpdate, (_before, m) => {
     if (!here(m.guildId) || !m.author || m.partial) return;

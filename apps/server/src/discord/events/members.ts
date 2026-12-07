@@ -1,4 +1,4 @@
-import { applyJoinRoles, onMemberJoin, onMemberLeave, recordMemberJoin, recordMemberLeave, syncMember, type ServiceContext } from '@arasaka/core';
+import { applyJoinRoles, onMemberJoined, onMemberJoin, onMemberLeave, recordMemberJoin, recordMemberLeave, syncMember, type ServiceContext } from '@arasaka/core';
 import { Events, type Client } from 'discord.js';
 
 /** Maintient `MemberProfile` à jour à partir des événements Discord. */
@@ -14,6 +14,7 @@ export function registerMemberEvents(client: Client, ctx: ServiceContext): void 
       if (live) await recordMemberJoin(ctx, live);
       await applyJoinRoles(ctx, member.id);
       if (live) await onMemberJoin(ctx, { id: live.id, username: live.username, accountCreatedAt: live.accountCreatedAt, isBot: live.isBot });
+      if (live) await onMemberJoined(ctx, { id: live.id, username: live.username, accountCreatedAt: live.accountCreatedAt, isBot: live.isBot });
     });
   });
 
