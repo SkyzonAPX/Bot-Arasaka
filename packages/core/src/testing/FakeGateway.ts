@@ -267,6 +267,16 @@ export class FakeGateway implements DiscordGateway {
     return Promise.resolve({ id });
   }
 
+  /** Messages écrits par d'autres que le bot (id du message → id de l'auteur). */
+  readonly foreignMessages = new Map<string, string>();
+
+  getMessageAuthorId(channelId: string, messageId: string): Promise<string | null> {
+    this.enter('getMessageAuthorId', [channelId, messageId]);
+    if (this.foreignMessages.has(messageId)) return Promise.resolve(this.foreignMessages.get(messageId) ?? null);
+    const sent = this.messages.some((m) => m.id === messageId && m.channelId === channelId);
+    return Promise.resolve(sent ? this.botId : null);
+  }
+
   editMessage(channelId: string, messageId: string, payload: MessagePayload): Promise<void> {
     this.enter('editMessage', [channelId, messageId, payload]);
     const msg = this.messages.find((m) => m.id === messageId && m.channelId === channelId);

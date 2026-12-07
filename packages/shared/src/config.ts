@@ -151,6 +151,22 @@ export const ticketsConfigSchema = z.object({
 });
 export type TicketsConfig = z.infer<typeof ticketsConfigSchema>;
 
+// ---------- messages automatiques ----------
+
+const autoMessage = z.object({
+  enabled: z.boolean().default(false),
+  channelId: snowflake.nullable().default(null),
+  /** Variables : {user} (mention), {username}, {server}, {memberCount}. */
+  message: z.string().max(1500).default(''),
+  asEmbed: z.boolean().default(true),
+});
+export const messagesConfigSchema = z.object({
+  enabled: z.boolean().default(true),
+  welcome: autoMessage.default({ enabled: false, channelId: null, message: 'Bienvenue {user} sur {server} ! Nous sommes {memberCount}.', asEmbed: true }),
+  leave: autoMessage.default({ enabled: false, channelId: null, message: '{username} a quitté {server}.', asEmbed: false }),
+});
+export type MessagesConfig = z.infer<typeof messagesConfigSchema>;
+
 /** Modules configurables. Chaque tâche ajoute son schéma ici. */
 export const MODULE_SCHEMAS = {
   moderation: moderationConfigSchema,
@@ -160,6 +176,7 @@ export const MODULE_SCHEMAS = {
   automod: automodConfigSchema,
   security: securityConfigSchema,
   tickets: ticketsConfigSchema,
+  messages: messagesConfigSchema,
 } as const;
 export type ModuleName = keyof typeof MODULE_SCHEMAS;
 export const MODULE_NAMES = Object.keys(MODULE_SCHEMAS) as ModuleName[];

@@ -108,6 +108,8 @@ export interface DiscordGateway {
   sendDm(userId: string, payload: MessagePayload): Promise<boolean>;
   sendMessage(channelId: string, payload: MessagePayload): Promise<{ id: string }>;
   editMessage(channelId: string, messageId: string, payload: MessagePayload): Promise<void>;
+  /** Identifiant de l'auteur d'un message ; `null` s'il n'existe plus. */
+  getMessageAuthorId(channelId: string, messageId: string): Promise<string | null>;
 
   listRoles(): Promise<GatewayRole[]>;
   createRole(input: RoleInput, reason?: string): Promise<GatewayRole>;

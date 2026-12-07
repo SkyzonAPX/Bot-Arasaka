@@ -334,6 +334,16 @@ export class DiscordJsGateway implements DiscordGateway {
     return { id: message.id };
   }
 
+  async getMessageAuthorId(channelId: string, messageId: string): Promise<string | null> {
+    const channel = await this.textChannel(channelId);
+    try {
+      return (await channel.messages.fetch(messageId)).author.id;
+    } catch (error) {
+      if (isUnknown(error, 10008)) return null;
+      return wrapError(error);
+    }
+  }
+
   async editMessage(channelId: string, messageId: string, payload: MessagePayload): Promise<void> {
     const channel = await this.textChannel(channelId);
     await call(() => channel.messages.edit(messageId, toPayload(payload)));

@@ -32,3 +32,4 @@ export { compileUserRegex, safeRegexTest } from './automod/safeRegex';
 export { normalize as normalizeText, runDetector, type Hit, type MessageSample } from './automod/detectors';
 export * from './services/security';
 export * from './services/tickets';
+export * from './services/messages';

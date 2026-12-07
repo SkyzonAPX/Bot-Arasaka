@@ -3,3 +3,4 @@ export * from './config';
 export * from './moderation';
 export * from './automod';
 export * from './tickets';
+export * from './messages';
