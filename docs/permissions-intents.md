@@ -19,4 +19,4 @@ Page **Accès** : mapper un rôle Discord → rôle interne, ou accorder/retirer
 Voir [discord-developer-portal.md](discord-developer-portal.md) : *Server Members* et *Message Content* (privilégiés), plus `Guilds`, `GuildModeration`, `GuildMessages`, `GuildVoiceStates` (non privilégiés). *Presence* (privilégié) activé par défaut, désactivable avec `ENABLE_PRESENCE_INTENT=false`.
 
 ## Données personnelles
-Contenu de messages conservé 30 jours, journaux 180 jours (réglables). Effacement d'un membre : `/privacy erase` ou `POST /api/v1/privacy/members/:id/erase` (permission `access.manage`) ; les sanctions restent sous un identifiant haché.
+Contenu de messages conservé 30 jours, journaux 180 jours, activité détaillée 90 jours, audit 730 jours (réglables). Détail, permissions et vie privée : [user-data.md](user-data.md). Effacement d'un membre : `/privacy erase` ou `POST /api/v1/privacy/members/:id/erase` (permission `access.manage`) ; les sanctions restent sous un identifiant haché.

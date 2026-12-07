@@ -2,7 +2,7 @@
 
 Bot Discord (commandes slash) et tableau de bord web pour **un seul serveur**, partageant le même backend, les mêmes permissions et les mêmes données.
 
-- **Modules** : membres, modération (sanctions, dossiers, actions groupées), automodération (mode simulation), anti-raid (alerte seule par défaut), journaux et exports, rôles et rôles temporaires, tickets avec transcription, embeds / annonces programmées / bienvenue / panneaux de rôles / sondages, configuration, gestion des accès, rétention et effacement des données.
+- **Modules** : membres, modération (sanctions, dossiers, actions groupées), automodération (mode simulation), anti-raid (alerte seule par défaut), journaux et exports, rôles et rôles temporaires, tickets avec transcription, embeds / annonces programmées / bienvenue / panneaux de rôles / sondages, configuration, gestion des accès, fiche membre à 10 onglets (activité, chronologie, rôles, notes), journal d'audit append-only, statistiques du staff, automatisations (alertes seules), rétention et effacement des données ([détails](docs/user-data.md)).
 - **Pile** : TypeScript strict, discord.js v14, Fastify (REST + WebSocket), PostgreSQL + Prisma, Next.js + Tailwind, Docker Compose (derrière Nginx Proxy Manager).
 - **Principes** : une seule logique métier (les routes et commandes sont de fins adaptateurs), permissions centralisées + hiérarchie vérifiée partout, DM individuels et limités, secrets uniquement dans l'environnement, aucune donnée factice.
 
