@@ -1,16 +1,16 @@
 import {
-  addTag, assignCase, exportMembers, getEffectivePermissions, getMemberActivity, getMemberAnalytics, getTimeline,
+  addTag, assignCase, deleteMemberMessage, purgeMemberMessages, exportMembers, getEffectivePermissions, getMemberActivity, getMemberAnalytics, getTimeline,
   listMemberMessages, listNicknameChanges, listRoleChanges, lookupMembers, listVoiceSessions, removeTag, replaceRoles, searchMembers, setMemberCategory,
   setTrustLevel, setWatchStatus,
 } from '@arasaka/core';
 import {
-  analyticsQuerySchema, assignCaseBodySchema, beforeQuerySchema, categoryBodySchema, memberListQuerySchema,
+  analyticsQuerySchema, assignCaseBodySchema, beforeQuerySchema, categoryBodySchema, memberListQuerySchema, purgeMemberMessagesBodySchema,
   replaceRolesBodySchema, tagsBodySchema, timelineQuerySchema, trustBodySchema, watchBodySchema,
 } from '@arasaka/shared';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { requireSession } from '../auth/guard';
-import { EXPORT_LIMIT } from './limits';
+import { BULK_LIMIT, EXPORT_LIMIT } from './limits';
 import type { ApiDeps } from '../types';
 
 const strip = <T extends object>(o: T) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as T;
@@ -78,6 +78,12 @@ export function registerMemberProfileRoutes(app: FastifyInstance, deps: ApiDeps)
   });
   app.get<P>('/api/v1/members/:id/activity', { preHandler: guard }, (req) => getMemberActivity(ctx, req.auth!.actor, req.params.id));
   app.get<P>('/api/v1/members/:id/messages', { preHandler: guard }, (req) => listMemberMessages(ctx, req.auth!.actor, req.params.id, strip(beforeQuerySchema.parse(req.query))));
+  app.post<P>('/api/v1/members/:id/messages/purge', { preHandler: guard, ...BULK_LIMIT }, (req) =>
+    purgeMemberMessages(ctx, req.auth!.actor, req.params.id, strip(purgeMemberMessagesBodySchema.parse(req.body))),
+  );
+  app.delete<{ Params: { id: string; messageId: string } }>('/api/v1/members/:id/messages/:messageId', { preHandler: guard, ...BULK_LIMIT }, (req) =>
+    deleteMemberMessage(ctx, req.auth!.actor, req.params.id, req.params.messageId),
+  );
   app.get<P>('/api/v1/members/:id/voice', { preHandler: guard }, (req) => listVoiceSessions(ctx, req.auth!.actor, req.params.id, strip(beforeQuerySchema.parse(req.query))));
   app.get<P>('/api/v1/members/:id/roles-history', { preHandler: guard }, (req) => listRoleChanges(ctx, req.auth!.actor, req.params.id, strip(beforeQuerySchema.parse(req.query))));
   app.get<P>('/api/v1/members/:id/nicknames', { preHandler: guard }, (req) => listNicknameChanges(ctx, req.auth!.actor, req.params.id, strip(beforeQuerySchema.parse(req.query))));

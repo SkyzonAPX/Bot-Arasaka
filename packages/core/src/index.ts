@@ -55,3 +55,4 @@ export * from './services/communityAnalytics';
 export * from './services/reports';
 export * from './services/auditAnomalies';
 export * from './services/memberReports';
+export * from './services/memberMessageActions';

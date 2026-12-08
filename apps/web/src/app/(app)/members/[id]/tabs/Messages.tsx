@@ -1,15 +1,19 @@
 'use client';
 
-import { MessageSquare } from 'lucide-react';
+import { MessageSquare, Trash2 } from 'lucide-react';
 import Link from 'next/link';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import useSWRInfinite from 'swr/infinite';
+import { toast } from 'sonner';
+import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { MemberMessagePurge } from '@/components/MemberMessagePurge';
 import { Button } from '@/components/ui/button';
 import { apiFetch } from '@/lib/api';
 import { EmptyState } from '@/components/EmptyState';
 import { StatCard } from '@/components/StatCard';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatDate } from '@/lib/format';
+import { useAuth } from '@/lib/auth';
 import { useApi } from '@/lib/hooks';
 import type { ActivitySummary, Analytics } from '@/lib/types';
 
@@ -44,12 +48,15 @@ export function Messages({ userId, channelNames }: { userId: string; channelName
   );
 }
 
-interface StoredMessage { id: string; channelId: string; content: string; edits: { at: string; content: string }[]; createdAt: string; deletedAt: string | null }
+interface StoredMessage { id: string; messageId: string; channelId: string; content: string; edits: { at: string; content: string }[]; createdAt: string; deletedAt: string | null }
 interface MessagePage { items: StoredMessage[]; nextBefore: string | null; loggingEnabled: boolean; logging: { enabled: boolean; logMessages: boolean } }
 
 /** Derniers messages conservés (contenu inclus) : réservé aux rôles autorisés, chaque consultation est tracée. */
 function MessageList({ userId, channelNames }: { userId: string; channelNames: Record<string, string> }) {
-  const { data, error, size, setSize, isLoading, isValidating } = useSWRInfinite<MessagePage>(
+  const { can } = useAuth();
+  const canDelete = can('message.purge');
+  const [toDelete, setToDelete] = useState<StoredMessage | null>(null);
+  const { data, error, size, setSize, isLoading, isValidating, mutate } = useSWRInfinite<MessagePage>(
     (index, prev: MessagePage | null) => {
       if (prev && !prev.nextBefore) return null;
       const p = new URLSearchParams({ limit: '30' });
@@ -66,7 +73,10 @@ function MessageList({ userId, channelNames }: { userId: string; channelNames: R
   const more = data?.at(-1)?.nextBefore;
   return (
     <section className="space-y-2">
-      <h3 className="text-sm font-medium">Messages conservés</h3>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="text-sm font-medium">Messages conservés</h3>
+        {canDelete && <MemberMessagePurge userId={userId} onDone={() => void mutate()} />}
+      </div>
       {items.length === 0 ? (
         <p className="text-sm text-muted">
           {data?.[0]?.loggingEnabled === false
@@ -76,12 +86,13 @@ function MessageList({ userId, channelNames }: { userId: string; channelNames: R
       ) : (
         <ul className="space-y-2">
           {items.map((m) => (
-            <li key={m.id} className="rounded-md border border-border p-3 text-sm">
+            <li key={m.id} className="rounded-md border border-line p-3 text-sm">
               <div className="mb-1 flex flex-wrap gap-x-2 text-xs text-muted">
                 <span>#{channelNames[m.channelId] ?? m.channelId}</span>
                 <span>{formatDate(m.createdAt)}</span>
                 {m.edits.length > 0 && <span>modifié {m.edits.length}×</span>}
                 {m.deletedAt && <span className="text-danger">supprimé le {formatDate(m.deletedAt)}</span>}
+                {canDelete && !m.deletedAt && <button type="button" onClick={() => setToDelete(m)} className="ml-auto inline-flex items-center gap-1 text-danger hover:underline"><Trash2 className="h-3.5 w-3.5" aria-hidden />Supprimer</button>}
               </div>
               <p className="whitespace-pre-wrap break-words">{m.content}</p>
               {m.edits.length > 0 && (
@@ -97,6 +108,20 @@ function MessageList({ userId, channelNames }: { userId: string; channelNames: R
         </ul>
       )}
       {more && <Button variant="secondary" disabled={isValidating} onClick={() => void setSize(size + 1)}>{isValidating ? 'Chargement…' : 'Charger plus'}</Button>}
+      <ConfirmDialog
+        open={toDelete !== null}
+        onOpenChange={(o) => !o && setToDelete(null)}
+        title="Supprimer ce message ?"
+        description="Le message sera supprimé sur Discord. Action irréversible, tracée dans le journal d’audit."
+        confirmLabel="Supprimer"
+        destructive
+        onConfirm={async () => {
+          if (!toDelete) return;
+          await apiFetch(`/api/v1/members/${userId}/messages/${toDelete.messageId}`, { method: 'DELETE' });
+          toast.success('Message supprimé.');
+          await mutate();
+        }}
+      />
       <p className="text-xs text-muted">Consultation tracée dans le journal d’audit. Les messages sont purgés selon la durée de rétention configurée.</p>
     </section>
   );

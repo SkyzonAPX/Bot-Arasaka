@@ -32,6 +32,16 @@ export function parseDurationInput(input: string): number | null {
   return total > 0 ? total : null;
 }
 
+/** Durée saisie en français ou en abrégé : « 30min », « 2h », « 1j 30min », « 1d12h », « 1 semaine ». Renvoie des ms, ou null si invalide. */
+export function parseHumanDuration(input: string): number | null {
+  const text = input.trim().toLowerCase().replace(/\s+/g, '');
+  if (!/^(?:\d+(?:s|sec|m|min|h|j|d|sem|w))+$/.test(text)) return null;
+  const unit: Record<string, number> = { s: 1e3, sec: 1e3, m: 6e4, min: 6e4, h: 36e5, j: 864e5, d: 864e5, sem: 6048e5, w: 6048e5 };
+  let total = 0;
+  for (const [, n, u] of text.matchAll(/(\d+)(sec|min|sem|s|m|h|j|d|w)/g)) total += Number(n) * (unit[u as string] as number);
+  return total > 0 ? total : null;
+}
+
 export function formatDay(value: string | Date): string {
   return new Date(value).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Paris' });
 }

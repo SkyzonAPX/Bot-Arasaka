@@ -46,6 +46,9 @@ export const analyticsQuerySchema = z.object({
 
 export const beforeQuerySchema = z.object({ before: date.optional(), limit: z.coerce.number().int().min(1).max(100).default(50) });
 
+/** Suppression des messages d'un membre sur une période (1 minute à 30 jours). `dryRun` : compte seulement. */
+export const purgeMemberMessagesBodySchema = z.object({ durationMs: z.number().int().min(60_000).max(30 * 86_400_000), dryRun: z.boolean().optional() });
+
 export const auditQuerySchema = z.object({
   q: z.string().trim().max(100).optional(),
   actorId: z.string().trim().max(64).optional(),
