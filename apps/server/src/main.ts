@@ -15,6 +15,7 @@ import { buildApp } from './api/app';
 import { createDiscordOAuthClient } from './api/auth/oauth';
 import { createDiscordClient } from './discord/client';
 import { buildRegistry } from './discord/commands';
+import { syncGuildCommands } from './discord/customCommands';
 import { registerDiscordEvents } from './discord/events';
 import { DiscordJsGateway } from './discord/gatewayAdapter';
 import { registerJobHandlers } from './jobs/handlers';
@@ -49,8 +50,11 @@ registerDiscordEvents({
   runtime: { client, startedAt: new Date(), version: process.env.npm_package_version ?? 'dev' },
 });
 
+const syncCommands = () => syncGuildCommands(ctx, { token: env.DISCORD_TOKEN, clientId: env.DISCORD_CLIENT_ID, guildId: env.DISCORD_GUILD_ID });
+
 const app = buildApp({
   ctx,
+  syncCommands,
   config: { publicUrl: env.PUBLIC_URL, sessionSecret: env.SESSION_SECRET },
   oauth: createDiscordOAuthClient({
     clientId: env.DISCORD_CLIENT_ID,
@@ -69,6 +73,8 @@ const stopSnapshots = startMemberSnapshots(ctx);
 
 await client.login(env.DISCORD_TOKEN);
 await app.listen({ port: env.PORT, host: env.HOST });
+// Les commandes personnalisées créées depuis le tableau de bord sont publiées à chaque démarrage (échec non bloquant).
+syncCommands().catch((e: unknown) => logger.warn({ err: e }, 'publication des commandes en échec'));
 logger.info({ port: env.PORT }, 'API démarrée');
 
 async function shutdown(signal: string): Promise<void> {

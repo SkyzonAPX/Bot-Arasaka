@@ -36,6 +36,8 @@ export const ALL_PERMISSIONS = [
   'audit.export',
   'audit.settings',
   'staff.stats',
+  'command.manage',
+  'command.script',
 ] as const;
 
 export type PermissionKey = (typeof ALL_PERMISSIONS)[number];

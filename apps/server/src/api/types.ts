@@ -27,6 +27,8 @@ export interface ApiDeps {
   config: ApiConfig;
   oauth: DiscordOAuthClient;
   accessResolver: AccessResolver;
+  /** Republie les commandes slash (intégrées + personnalisées) sur Discord ; renvoie le nombre de commandes personnalisées. */
+  syncCommands?: () => Promise<number>;
 }
 
 export interface AuthContext {

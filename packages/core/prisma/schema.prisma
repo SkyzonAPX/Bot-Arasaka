@@ -655,3 +655,28 @@ model Report {
   @@index([guildId, reporterId, createdAt])
   @@index([guildId, targetId])
 }
+
+/// Commande slash personnalisée : suite d'actions simples ou script JavaScript exécuté en bac à sable.
+model CustomCommand {
+  id              String    @id @default(cuid())
+  guildId         String
+  name            String
+  description     String
+  kind            String
+  options         Json      @default("[]")
+  actions         Json      @default("[]")
+  script          String?
+  allowedRoleIds  Json      @default("[]")
+  cooldownSeconds Int       @default(0)
+  ephemeral       Boolean   @default(false)
+  enabled         Boolean   @default(true)
+  useCount        Int       @default(0)
+  lastUsedAt      DateTime?
+  lastError       String?
+  createdBy       String
+  updatedBy       String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@unique([guildId, name])
+}

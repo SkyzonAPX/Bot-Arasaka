@@ -17,7 +17,7 @@ export const panelMenuId = (panelId: string) => `rolepanel:${panelId}`;
 /** Un rôle ne peut être proposé en libre-service que s'il est inoffensif et attribuable par le bot. */
 const EXTRA_SENSITIVE = ['ManageMessages', 'ManageNicknames', 'MoveMembers', 'MuteMembers', 'DeafenMembers', 'ManageThreads', 'ManageEvents', 'ViewAuditLog', 'ManageGuildExpressions'];
 
-async function assertAssignable(ctx: ServiceContext, role: GatewayRole | undefined, roleId: string): Promise<GatewayRole> {
+export async function assertAssignable(ctx: ServiceContext, role: GatewayRole | undefined, roleId: string): Promise<GatewayRole> {
   if (!role) throw new ValidationError(`Le rôle ${roleId} n’existe pas sur le serveur.`);
   if (role.managed) throw new ValidationError(`Le rôle « ${role.name} » est géré par une intégration et ne peut pas être attribué.`);
   const danger = [...dangerousPermissions(role.permissions), ...role.permissions.filter((p) => EXTRA_SENSITIVE.includes(p))];

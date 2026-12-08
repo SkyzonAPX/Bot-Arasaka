@@ -11,6 +11,7 @@ import { registerPollComponents } from '../components/polls';
 import { registerRolePanelComponents } from '../components/rolePanels';
 import { registerLoggingEvents } from './logging';
 import { registerMemberEvents } from './members';
+import { handleCustomCommand } from '../customCommands';
 import { executeCommand, type CommandRegistry, type CommandRuntime } from '../commands/registry';
 
 export interface EventDeps {
@@ -27,7 +28,8 @@ export function registerDiscordEvents(deps: EventDeps): void {
 
   client.on(Events.InteractionCreate, (interaction) => {
     if (!interaction.isChatInputCommand()) return;
-    executeCommand(registry, interaction, services, runtime).catch((error: unknown) => {
+    const run = registry.get(interaction.commandName) ? executeCommand(registry, interaction, services, runtime) : handleCustomCommand(interaction, services);
+    run.catch((error: unknown) => {
       services.logger.error({ err: error }, 'échec du traitement de l’interaction');
     });
   });

@@ -11,3 +11,4 @@ export * from './memberSearch';
 export * from './automations';
 export * from './userManagement';
 export * from './discordPermissions';
+export * from './customCommands';

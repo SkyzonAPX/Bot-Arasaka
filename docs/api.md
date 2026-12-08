@@ -20,6 +20,7 @@ Base `/api/v1`, JSON, authentification par cookie de session + en-tête `x-csrf-
 | Tickets | `GET tickets[/:id]`, `POST tickets/:id/{assign,close,reopen,participants}`, `DELETE tickets/:id/participants/:userId`, `GET tickets/:id/transcript`, `POST tickets/panel`, `GET/POST ticket-categories`, `PATCH/DELETE ticket-categories/:id` |
 | Messages | `POST/PUT messages`, `GET/POST messages/scheduled`, `PATCH/DELETE messages/scheduled/:id`, `GET/POST messages/templates`, `DELETE messages/templates/:id` |
 | Panneaux / sondages | `GET/POST role-panels`, `DELETE role-panels/:id`, `GET/POST polls`, `POST polls/:id/close` |
+| Commandes personnalisées | `GET/POST custom-commands`, `PUT/PATCH/DELETE custom-commands/:id` (`command.manage` ; type script : `command.script`). Chaque écriture republie les commandes slash sur Discord (`synced`/`syncError` dans la réponse) |
 | Intelligence / analytique | `GET moderation/insights?days=`, `GET analytics?days=`, `GET search?q=` (sanctions, tickets), `GET notifications`, `POST notifications/seen` |
 | Signalements / rapports | `GET reports?status=`, `POST reports/:id/resolve`, `POST reports/weekly/send` (rapport hebdomadaire, `audit.settings`) |
 | Confidentialité | `POST privacy/members/:id/erase` |
