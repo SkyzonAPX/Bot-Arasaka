@@ -4,7 +4,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import { NAV } from '@/lib/nav';
 
 const GLOBAL: [string, string][] = [
-  ['Ctrl K', 'Recherche globale et actions'],
+  ['Ctrl K ou /', 'Recherche globale et actions'],
   ['[', 'Réduire ou déployer le menu'],
   ['?', 'Afficher cette aide'],
   ['Échap', 'Fermer un panneau ou une fenêtre'],

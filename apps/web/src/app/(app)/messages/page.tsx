@@ -102,6 +102,7 @@ export default function MessagesPage() {
           e.preventDefault();
           void run(apiFetch('/api/v1/role-panels', { method: 'POST', body: { channelId: panelForm.channelId, mode: panelForm.mode, title: panelForm.title || undefined, roles: panelForm.roleIds.map((roleId) => ({ roleId, label: roleNames[roleId] ?? roleId })) } }), 'Panneau publié.', [refreshPanels]);
         }}>
+          <p className="w-full text-[13px] font-medium">Nouveau panneau de rôles</p>
           <label className="text-xs text-muted [&>*]:mt-1 [&>*]:block">Salon<Select required  value={panelForm.channelId} onChange={(e) => setPanelForm({ ...panelForm, channelId: e.target.value })}><option value="">Choisir…</option>{textChans.map((c) => <option key={c.id} value={c.id}>#{c.name}</option>)}</Select></label>
           <label className="text-xs text-muted [&>*]:mt-1 [&>*]:block">Mode<Select  value={panelForm.mode} onChange={(e) => setPanelForm({ ...panelForm, mode: e.target.value })}><option value="buttons">Boutons</option><option value="menu">Menu déroulant</option></Select></label>
           <label className="text-xs text-muted [&>*]:mt-1 [&>*]:block">Titre<Input value={panelForm.title} onChange={(e) => setPanelForm({ ...panelForm, title: e.target.value })} maxLength={100} /></label>
@@ -133,6 +134,7 @@ export default function MessagesPage() {
           const hours = Number(pollForm.hours);
           void run(apiFetch('/api/v1/polls', { method: 'POST', body: { channelId: pollForm.channelId, question: pollForm.question, options: pollForm.options.split('\n').map((o) => o.trim()).filter(Boolean), ...(hours > 0 ? { durationMs: Math.round(hours * 3_600_000) } : {}) } }), 'Sondage publié.', [refreshPolls]).then(() => setPollForm({ ...pollForm, question: '', options: '' }));
         }}>
+          <p className="w-full text-[13px] font-medium">Nouveau sondage</p>
           <label className="text-xs text-muted [&>*]:mt-1 [&>*]:block">Salon<Select required  value={pollForm.channelId} onChange={(e) => setPollForm({ ...pollForm, channelId: e.target.value })}><option value="">Choisir…</option>{textChans.map((c) => <option key={c.id} value={c.id}>#{c.name}</option>)}</Select></label>
           <label className="text-xs text-muted [&>*]:mt-1 [&>*]:block">Question<Input required value={pollForm.question} maxLength={200} onChange={(e) => setPollForm({ ...pollForm, question: e.target.value })} /></label>
           <label className="text-xs text-muted [&>*]:mt-1 [&>*]:block">Options (une par ligne, 2 à 10)<textarea required rows={3} className="block w-64 rounded-md border border-line bg-surface p-2 text-[13px] text-fg placeholder:text-faint hover:border-faint/60 focus-visible:border-accent/60" value={pollForm.options} onChange={(e) => setPollForm({ ...pollForm, options: e.target.value })} /></label>

@@ -9,8 +9,8 @@ function typing(target: EventTarget | null): boolean {
   return !!el && (el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName));
 }
 
-/** Raccourcis globaux : « g » puis une lettre pour naviguer, « [ » pour le menu, « ? » pour l'aide. */
-export function useGlobalShortcuts(can: (p: string) => boolean, handlers: { toggleSidebar: () => void; openHelp: () => void }): void {
+/** Raccourcis globaux : « g » puis une lettre pour naviguer, « [ » pour le menu, « ? » pour l'aide, « / » pour la recherche. */
+export function useGlobalShortcuts(can: (p: string) => boolean, handlers: { toggleSidebar: () => void; openHelp: () => void; openSearch?: () => void }): void {
   const router = useRouter();
   useEffect(() => {
     let armed = 0;
@@ -31,6 +31,10 @@ export function useGlobalShortcuts(can: (p: string) => boolean, handlers: { togg
       if (k === 'g') armed = Date.now();
       else if (k === '[') handlers.toggleSidebar();
       else if (k === '?') handlers.openHelp();
+      else if (k === '/' && handlers.openSearch) {
+        e.preventDefault();
+        handlers.openSearch();
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
