@@ -11,7 +11,7 @@ Base `/api/v1`, JSON, authentification par cookie de session + en-tête `x-csrf-
 | Fiche membre | `GET members` (curseur, filtres avancés), `GET members/export`, `PUT members/:id/{tags,category,trust,watch,roles}`, `PUT cases/:caseId/assignee`, `GET members/:id/{permissions,timeline,analytics,activity,voice,roles-history,nicknames}` |
 | Audit / staff | `GET audit[/:id]`, `GET audit/export`, `GET audit/export-expired`, `GET staff/{activity,compare}`, `GET automations/events` |
 | Journaux | `GET logs`, `GET logs/export` |
-| Configuration | `GET config`, `PUT config/:module` (moderation, logging, bot, roles, automod, security, tickets, messages, automations) |
+| Configuration | `GET config`, `GET config/export`, `POST config/import` (`{ bundle, dryRun }`), `PUT config/:module` (moderation, logging, bot, roles, automod, security, tickets, messages, automations) |
 | Rôles/salons | `GET/POST roles`, `PATCH roles/:id`, `GET channels`, `POST channels/:id/{lock,unlock,slowmode}`, `GET discord/{roles,channels}` |
 | Automod | `GET/POST automod/rules`, `PATCH/DELETE automod/rules/:id`, `POST automod/rules/:id/test`, `GET automod/hits` |
 | Sécurité | `GET security`, `GET security/events`, `POST security/{level,lockdown,lockdown/lift}` |

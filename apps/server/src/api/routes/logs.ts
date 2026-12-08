@@ -1,4 +1,4 @@
-import { exportLogs, getConfig, searchLogs, updateConfig } from '@arasaka/core';
+import { exportConfig, exportLogs, getConfig, importConfig, searchLogs, updateConfig } from '@arasaka/core';
 import { logExportQuerySchema, logQuerySchema, moduleParamSchema } from '@arasaka/shared';
 import type { ModuleName } from '@arasaka/shared';
 import type { FastifyInstance } from 'fastify';
@@ -27,6 +27,19 @@ export function registerLogRoutes(app: FastifyInstance, deps: ApiDeps): void {
   });
 
   app.get('/api/v1/config', { preHandler: guard }, (req) => getConfig(ctx, req.auth!.actor));
+
+  app.get('/api/v1/config/export', { preHandler: guard }, async (req, reply) => {
+    const bundle = await exportConfig(ctx, req.auth!.actor);
+    return reply
+      .header('content-type', 'application/json; charset=utf-8')
+      .header('content-disposition', 'attachment; filename="arasaka-config.json"')
+      .header('x-content-type-options', 'nosniff')
+      .send(JSON.stringify(bundle, null, 2));
+  });
+  app.post('/api/v1/config/import', { preHandler: guard }, (req) => {
+    const body = (req.body ?? {}) as { bundle?: unknown; dryRun?: unknown };
+    return importConfig(ctx, req.auth!.actor, body.bundle, { dryRun: body.dryRun === true });
+  });
 
   app.put<{ Params: { module: string } }>('/api/v1/config/:module', { preHandler: guard }, (req) => {
     const name = moduleParamSchema.parse(req.params.module) as ModuleName;

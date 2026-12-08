@@ -95,4 +95,32 @@ describe('configuration', () => {
     await expect(config.updateConfig(ctx, actor, 'moderation', { reasonPresets: Array.from({ length: 26 }, (_, i) => `m${i}`) })).rejects.toBeInstanceOf(ValidationError);
     await expect(config.updateConfig(ctx, actor, 'moderation', { reasonPresets: ['x'.repeat(101)] })).rejects.toBeInstanceOf(ValidationError);
   });
+  it('export puis import : restaure une configuration, journalise et ne touche à rien si identique', async () => {
+    const { ctx } = makeCtx();
+    await config.updateConfig(ctx, actor, 'moderation', { reasonPresets: ['Spam'], warnExpiryDays: 30 });
+    const bundle = await config.exportConfig(ctx, actor);
+    expect(bundle.version).toBe(config.CONFIG_BUNDLE_VERSION);
+    await config.updateConfig(ctx, actor, 'moderation', { reasonPresets: [], warnExpiryDays: null });
+    const dry = await config.importConfig(ctx, actor, bundle, { dryRun: true });
+    expect(dry.changed).toEqual(['moderation']);
+    expect((await config.loadModuleConfig(ctx, 'moderation')).warnExpiryDays).toBeNull(); // dry-run : rien écrit
+    const res = await config.importConfig(ctx, actor, bundle);
+    expect(res.changed).toEqual(['moderation']);
+    expect(await config.loadModuleConfig(ctx, 'moderation')).toMatchObject({ reasonPresets: ['Spam'], warnExpiryDays: 30 });
+    expect((await config.importConfig(ctx, actor, bundle)).changed).toEqual([]);
+    expect(await db.prisma.auditLog.count({ where: { action: { in: ['config.export', 'config.import'] } } })).toBe(3);
+  });
+  it('import : une sauvegarde invalide ou non autorisée ne modifie rien', async () => {
+    const { ctx } = makeCtx();
+    await config.updateConfig(ctx, actor, 'moderation', { warnExpiryDays: 10 });
+    const bad = { version: 1, exportedAt: 'x', modules: { moderation: { warnExpiryDays: 20 }, logging: { enabled: 'oui' } } };
+    await expect(config.importConfig(ctx, actor, bad)).rejects.toBeInstanceOf(ValidationError);
+    expect((await config.loadModuleConfig(ctx, 'moderation')).warnExpiryDays).toBe(10);
+    await expect(config.importConfig(ctx, actor, { version: 2, modules: {} })).rejects.toBeInstanceOf(ValidationError);
+    await expect(config.importConfig(ctx, actor, { version: 1, modules: { inconnu: {} } })).rejects.toBeInstanceOf(ValidationError);
+    const limited = makeCtx(['config.read', 'config.write']).ctx;
+    const withBot = { version: 1, exportedAt: 'x', modules: { moderation: { warnExpiryDays: 20 }, bot: { enablePresence: false } } };
+    await expect(config.importConfig(limited, actor, withBot)).rejects.toBeInstanceOf(ForbiddenError);
+    expect((await config.loadModuleConfig(ctx, 'moderation')).warnExpiryDays).toBe(10);
+  });
 });

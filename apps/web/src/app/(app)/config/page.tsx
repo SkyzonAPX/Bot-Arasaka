@@ -11,6 +11,7 @@ import { Select } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { apiFetch } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import { ConfigBackup } from '@/components/ConfigBackup';
 import { useApi } from '@/lib/hooks';
 import { AutomationsSection, type AutomationsConfigDto } from '@/components/AutomationsSection';
 
@@ -94,6 +95,8 @@ export default function ConfigPage() {
           </Button>
         )}
       </Panel>
+
+      <ConfigBackup canExport={can('config.read')} canImport={canWrite} onImported={() => void mutate()} />
 
       <Panel title="Journalisation" bodyClassName="space-y-5">
         <ToggleRow title="Journalisation activée" description="Enregistre les événements du serveur dans la base de données." checked={logging.enabled} disabled={!canWrite} onChange={(v) => setLogging({ ...logging, enabled: v })} />
