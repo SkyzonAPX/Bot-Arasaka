@@ -47,6 +47,13 @@ describe('DataTable', () => {
     expect(JSON.parse(localStorage.getItem('arasaka.columns.t') ?? '[]')).not.toContain('note');
   });
 
+  it('mémorise la densité compacte', async () => {
+    render(<DataTable rows={rows} rowKey={(r) => r.id} columns={columns} storageKey="d" empty={{ icon: Hash, title: 'Vide' }} />);
+    await userEvent.click(screen.getByRole('button', { name: /colonnes/i }));
+    await userEvent.click(await screen.findByRole('menuitemcheckbox', { name: 'Lignes compactes' }));
+    expect(localStorage.getItem('arasaka.table-compact')).toBe('1');
+  });
+
   it('affiche l’état vide et le résumé', () => {
     const { rerender } = render(<DataTable rows={[]} rowKey={(r: { id: string }) => r.id} columns={[]} empty={{ icon: Hash, title: 'Vide' }} />);
     expect(screen.getByText('Vide')).toBeTruthy();

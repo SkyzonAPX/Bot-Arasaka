@@ -42,6 +42,20 @@ export interface DataTableProps<T> {
 }
 
 const PREFIX = 'arasaka.columns.';
+const DENSITY_KEY = 'arasaka.table-compact';
+
+/** Densité des tableaux (compacte ou confortable), commune à toutes les pages et mémorisée. */
+function useCompact() {
+  const [compact, setCompact] = useState(false);
+  useEffect(() => setCompact(localStorage.getItem(DENSITY_KEY) === '1'), []);
+  function toggle() {
+    setCompact((c) => {
+      localStorage.setItem(DENSITY_KEY, c ? '0' : '1');
+      return !c;
+    });
+  }
+  return { compact, toggle };
+}
 
 function useHiddenColumns(storageKey: string | undefined, defaults: string[]) {
   const [hidden, setHidden] = useState<string[]>(defaults);
@@ -69,6 +83,7 @@ function useHiddenColumns(storageKey: string | undefined, defaults: string[]) {
 export function DataTable<T>({ columns, rows, rowKey, loading, empty, onRowClick, page, storageKey, rowActions, summary }: DataTableProps<T>) {
   const defaults = useMemo(() => columns.filter((c) => c.defaultHidden).map((c) => c.key), [columns]);
   const { hidden, toggle, reset } = useHiddenColumns(storageKey, defaults);
+  const density = useCompact();
   if (!loading && rows && rows.length === 0) return <EmptyState {...empty} />;
 
   const shown = columns.filter((c) => !hidden.includes(c.key) || !c.header);
@@ -91,6 +106,9 @@ export function DataTable<T>({ columns, rows, rowKey, loading, empty, onRowClick
                 {toggleable.map((c) => (
                   <DropdownMenuCheckboxItem key={c.key} checked={!hidden.includes(c.key)} onCheckedChange={() => toggle(c.key)}>{c.header}</DropdownMenuCheckboxItem>
                 ))}
+                <DropdownMenuSeparator />
+                <DropdownMenuLabel>Affichage</DropdownMenuLabel>
+                <DropdownMenuCheckboxItem checked={density.compact} onCheckedChange={density.toggle}>Lignes compactes</DropdownMenuCheckboxItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onSelect={reset}>Rétablir par défaut</DropdownMenuItem>
               </DropdownMenuContent>
@@ -132,7 +150,7 @@ export function DataTable<T>({ columns, rows, rowKey, loading, empty, onRowClick
                       className={cn('bg-bg transition-colors', onRowClick && 'cursor-pointer hover:bg-surface focus-visible:bg-surface')}
                     >
                       {shown.map((c) => (
-                        <td key={c.key} className={cn('px-4 py-2.5 align-middle', c.className)}>
+                        <td key={c.key} className={cn('px-4 align-middle', density.compact ? 'py-1' : 'py-2.5', c.className)}>
                           {c.cell(row)}
                         </td>
                       ))}

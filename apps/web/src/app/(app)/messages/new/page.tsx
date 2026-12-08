@@ -1,12 +1,16 @@
 'use client';
 
 import type { EmbedDraft } from '@arasaka/shared';
+import { ArrowLeft } from 'lucide-react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { EmbedBuilder } from '@/components/EmbedBuilder';
+import { PageHeader } from '@/components/PageHeader';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Select } from '@/components/ui/select';
 import { apiFetch } from '@/lib/api';
 import { useApi } from '@/lib/hooks';
 
@@ -19,7 +23,7 @@ export default function NewMessagePage() {
   const { data: tpls, mutate: refreshTpls } = useApi<{ items: Template[] }>('/api/v1/messages/templates');
   const [channelId, setChannelId] = useState('');
   const [content, setContent] = useState('');
-  const [embed, setEmbed] = useState<EmbedDraft>({ color: 0xc8102e });
+  const [embed, setEmbed] = useState<EmbedDraft>({ color: 0xd6243f });
   const [when, setWhen] = useState('');
   const [tplName, setTplName] = useState('');
   const [busy, setBusy] = useState(false);
@@ -57,22 +61,23 @@ export default function NewMessagePage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="font-display text-2xl font-semibold tracking-tight">Nouveau message</h1>
+      <Link href="/messages" className="inline-flex items-center gap-1.5 text-xs text-muted transition-colors hover:text-fg"><ArrowLeft className="h-3.5 w-3.5" aria-hidden />Messages</Link>
+      <PageHeader title="Nouveau message" description="Composez un message ou un embed, vérifiez l’aperçu, puis publiez-le tout de suite ou programmez-le." />
       <div className="flex flex-wrap items-end gap-3">
         <label className="text-xs text-muted">Salon
-          <select className="mt-1 block h-9 rounded-md border border-line bg-surface px-2 text-sm text-fg" value={channelId} onChange={(e) => setChannelId(e.target.value)}>
+          <Select className="mt-1 block" value={channelId} onChange={(e) => setChannelId(e.target.value)}>
             <option value="">Choisir…</option>
             {chans?.channels.filter((c) => c.type === 'text').map((c) => <option key={c.id} value={c.id}>#{c.name}</option>)}
-          </select>
+          </Select>
         </label>
-        <label className="text-xs text-muted">Programmer (vide = envoyer maintenant)
+        <label className="text-xs text-muted [&>*]:mt-1 [&>*]:block">Programmer (vide = envoyer maintenant)
           <Input type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} />
         </label>
         <label className="text-xs text-muted">Charger un modèle
-          <select className="mt-1 block h-9 rounded-md border border-line bg-surface px-2 text-sm text-fg" value="" onChange={(e) => { const t = tpls?.items.find((x) => x.id === e.target.value); if (t) setEmbed(t.embed); }}>
+          <Select className="mt-1 block" value="" onChange={(e) => { const t = tpls?.items.find((x) => x.id === e.target.value); if (t) setEmbed(t.embed); }}>
             <option value="">Choisir…</option>
             {tpls?.items.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-          </select>
+          </Select>
         </label>
       </div>
       <EmbedBuilder embed={embed} onChange={setEmbed} content={content} onContentChange={setContent} submitLabel={when ? 'Programmer' : 'Publier'} onSubmit={() => void submit()} busy={busy} />

@@ -23,7 +23,7 @@ export function EmbedBuilder({ embed, onChange, content = '', onContentChange, s
   const problems = useMemo(() => embedProblems(embed), [embed]);
   const set = (patch: Partial<EmbedDraft>) => onChange({ ...embed, ...patch });
   const fields = embed.fields ?? [];
-  const colorHex = `#${(embed.color ?? 0xc8102e).toString(16).padStart(6, '0')}`;
+  const colorHex = `#${(embed.color ?? 0xd6243f).toString(16).padStart(6, '0')}`;
 
   return (
     <div className="grid gap-6 lg:grid-cols-2">
