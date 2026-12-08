@@ -21,6 +21,8 @@ export const moderationConfigSchema = z.object({
   defaultTempBanMs: z.number().int().positive().default(7 * 24 * 60 * 60 * 1000),
   /** Limite de DM envoyés par modérateur et par heure. */
   dmPerHourPerModerator: z.number().int().min(1).max(200).default(20),
+  /** Motifs prédéfinis proposés en autocomplétion sur le champ « motif » des commandes (25 au maximum, limite de Discord). */
+  reasonPresets: z.array(z.string().trim().min(1).max(100)).max(25).default([]),
 });
 export type ModerationConfig = z.infer<typeof moderationConfigSchema>;
 

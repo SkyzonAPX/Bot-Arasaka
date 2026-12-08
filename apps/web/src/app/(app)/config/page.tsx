@@ -24,7 +24,7 @@ const CATEGORY_LABELS: Record<string, string> = {
 interface Config {
   logging: { enabled: boolean; logMessages: boolean; channels: Record<string, string>; ignoredChannelIds: string[]; retentionDays: number; messageRetentionDays: number; activityRetentionDays: number; aggregateRetentionDays: number; auditRetentionDays: number };
   automations: AutomationsConfigDto;
-  moderation: { warnExpiryDays: number | null; defaultTimeoutMs: number; dmPerHourPerModerator: number };
+  moderation: { warnExpiryDays: number | null; defaultTimeoutMs: number; dmPerHourPerModerator: number; reasonPresets?: string[] };
 }
 interface Channel { id: string; name: string; type: string }
 
@@ -36,6 +36,7 @@ export default function ConfigPage() {
   const [logging, setLogging] = useState<Config['logging'] | null>(null);
   const [warnDays, setWarnDays] = useState('');
   const [dmLimit, setDmLimit] = useState('20');
+  const [presets, setPresets] = useState('');
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -43,6 +44,7 @@ export default function ConfigPage() {
     setLogging(data.logging);
     setWarnDays(data.moderation.warnExpiryDays?.toString() ?? '');
     setDmLimit(String(data.moderation.dmPerHourPerModerator));
+    setPresets((data.moderation.reasonPresets ?? []).join('\n'));
   }, [data]);
 
   if (!logging || !data) {
@@ -83,8 +85,11 @@ export default function ConfigPage() {
             <Input className="max-w-48" inputMode="numeric" value={dmLimit} onChange={(e) => setDmLimit(e.target.value)} disabled={!canWrite} />
           </Field>
         </div>
+        <Field label="Motifs prédéfinis" hint="Un motif par ligne (25 au maximum). Proposés en autocomplétion sur le champ « motif » des commandes.">
+          <textarea aria-label="Motifs prédéfinis" rows={5} maxLength={2600} className="w-full max-w-xl rounded-md border border-line bg-surface px-3 py-2 text-[13px]" value={presets} onChange={(e) => setPresets(e.target.value)} disabled={!canWrite} />
+        </Field>
         {canWrite && (
-          <Button disabled={busy} variant="primary" onClick={() => void save('moderation', { warnExpiryDays: warnDays.trim() ? Number(warnDays) : null, dmPerHourPerModerator: Number(dmLimit) })}>
+          <Button disabled={busy} variant="primary" onClick={() => void save('moderation', { warnExpiryDays: warnDays.trim() ? Number(warnDays) : null, dmPerHourPerModerator: Number(dmLimit), reasonPresets: presets.split('\n').map((l) => l.trim()).filter(Boolean) })}>
             Enregistrer la modération
           </Button>
         )}

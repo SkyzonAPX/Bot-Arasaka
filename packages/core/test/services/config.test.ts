@@ -87,4 +87,12 @@ describe('configuration', () => {
     await config.updateConfig(ctx, actor, 'logging', { enabled: false });
     await expect(config.assertModuleEnabled(ctx, 'logging')).rejects.toBeInstanceOf(ValidationError);
   });
+  it('motifs prédéfinis : vides par défaut, nettoyés, limités à 25', async () => {
+    const { ctx } = makeCtx();
+    expect((await config.loadModuleConfig(ctx, 'moderation')).reasonPresets).toEqual([]);
+    await config.updateConfig(ctx, actor, 'moderation', { reasonPresets: ['  Spam  ', 'Insultes'] });
+    expect((await config.loadModuleConfig(ctx, 'moderation')).reasonPresets).toEqual(['Spam', 'Insultes']);
+    await expect(config.updateConfig(ctx, actor, 'moderation', { reasonPresets: Array.from({ length: 26 }, (_, i) => `m${i}`) })).rejects.toBeInstanceOf(ValidationError);
+    await expect(config.updateConfig(ctx, actor, 'moderation', { reasonPresets: ['x'.repeat(101)] })).rejects.toBeInstanceOf(ValidationError);
+  });
 });

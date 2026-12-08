@@ -7,7 +7,7 @@ export const targetOption = (o: import('discord.js').SlashCommandUserOption) =>
   o.setName('membre').setDescription('Le membre concerné').setRequired(true);
 
 export const reasonOption = (required: boolean) => (o: import('discord.js').SlashCommandStringOption) =>
-  o.setName('motif').setDescription('Motif (visible dans l’historique)').setRequired(required).setMaxLength(512);
+  o.setName('motif').setDescription('Motif (visible dans l’historique)').setRequired(required).setMaxLength(512).setAutocomplete(true);
 
 export const durationOption = (required: boolean) => (o: import('discord.js').SlashCommandStringOption) =>
   o.setName('duree').setDescription('Durée : 30m, 2h, 7d, 1w…').setRequired(required);

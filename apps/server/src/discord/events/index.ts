@@ -1,6 +1,7 @@
 import type { ActivityIngestor, ServiceContext } from '@arasaka/core';
 import { Events, type Client } from 'discord.js';
 import { registerActivityEvents } from './activity';
+import { registerAutocomplete } from './autocomplete';
 import { registerAutomodEvents } from './automod';
 import { registerSecurityEvents } from './security';
 import { registerTicketEvents } from './tickets';
@@ -30,6 +31,7 @@ export function registerDiscordEvents(deps: EventDeps): void {
     });
   });
 
+  registerAutocomplete(client, services);
   registerActivityEvents(client, services, ingestor); // avant les membres : lit `leftAt` avant sa remise à zéro
   registerMemberEvents(client, services);
   registerLoggingEvents(client, services);
