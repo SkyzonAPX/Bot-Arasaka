@@ -9,6 +9,7 @@ import { Topbar } from '@/components/Topbar';
 import { Dialog, DialogDescription, DialogTitle, SheetContent } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import { TooltipProvider } from '@/components/ui/tooltip';
+import { useAppearance } from '@/components/ThemeProvider';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { NAV, isActive } from '@/lib/nav';
 import { useGlobalShortcuts } from '@/lib/shortcuts';
@@ -36,13 +37,17 @@ function Shell({ children }: { children: ReactNode }) {
   const [helpOpen, setHelpOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const pathname = usePathname();
+  const { brandName } = useAppearance();
   const mainRef = useRef<HTMLElement>(null);
   const first = useRef(true);
 
   // Titre d'onglet par page, et focus du contenu à chaque navigation (lecteurs d'écran, clavier).
   useEffect(() => {
     const item = NAV.filter((n) => isActive(n.href, pathname)).sort((a, b) => b.href.length - a.href.length)[0];
-    document.title = item ? `${item.label} · Arasaka` : 'Arasaka — Administration';
+    document.title = item ? `${item.label} · ${brandName}` : `${brandName} — Administration`;
+  }, [pathname, brandName]);
+
+  useEffect(() => {
     if (first.current) first.current = false;
     else mainRef.current?.focus({ preventScroll: true });
   }, [pathname]);

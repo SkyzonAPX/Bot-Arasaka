@@ -6,11 +6,15 @@ import { PageHeader } from '@/components/PageHeader';
 import { ToggleRow } from '@/components/Form';
 import { Panel } from '@/components/Panel';
 import { Skeleton } from '@/components/ui/skeleton';
+import { AppearanceSettings } from '@/components/AppearanceSettings';
 import { apiFetch } from '@/lib/api';
+import { useAuth } from '@/lib/auth';
 import { useApi } from '@/lib/hooks';
+import type { AppearanceConfig } from '@/lib/appearance';
 
 export default function SettingsPage() {
-  const { data, mutate } = useApi<{ bot: { enablePresence: boolean } }>('/api/v1/config');
+  const { data, mutate } = useApi<{ bot: { enablePresence: boolean }; appearance: AppearanceConfig }>('/api/v1/config');
+  const { can } = useAuth();
   const [busy, setBusy] = useState(false);
   if (!data) return <div aria-busy="true" className="space-y-6"><PageHeader title="Paramètres du bot" /><Skeleton className="h-32 max-w-xl rounded-xl" /></div>;
 
@@ -29,7 +33,7 @@ export default function SettingsPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Paramètres du bot" description="Réglages du comportement du bot sur le serveur." />
+      <PageHeader title="Paramètres" description="Comportement du bot et apparence du site." />
       <Panel title="Présence des membres" className="max-w-2xl" bodyClassName="space-y-4">
         <ToggleRow
           title="Afficher le statut en ligne des membres"
@@ -43,6 +47,7 @@ export default function SettingsPage() {
           <code className="mx-1 rounded bg-elevated px-1 font-mono">ENABLE_PRESENCE_INTENT=true</code> côté serveur, puis un redémarrage du bot.
         </p>
       </Panel>
+      {can('config.write') && <AppearanceSettings saved={data.appearance} />}
     </div>
   );
 }

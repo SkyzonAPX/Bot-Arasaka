@@ -1,4 +1,4 @@
-import { exportConfig, exportLogs, getConfig, importConfig, searchLogs, updateConfig } from '@arasaka/core';
+import { exportConfig, exportLogs, getAppearance, getConfig, importConfig, searchLogs, updateConfig } from '@arasaka/core';
 import { logExportQuerySchema, logQuerySchema, moduleParamSchema } from '@arasaka/shared';
 import type { ModuleName } from '@arasaka/shared';
 import type { FastifyInstance } from 'fastify';
@@ -26,6 +26,9 @@ export function registerLogRoutes(app: FastifyInstance, deps: ApiDeps): void {
       .header('x-content-type-options', 'nosniff')
       .send(out.body);
   });
+
+  // Public : thème et marque du tableau de bord (aucune donnée sensible), appliqués dès la page de connexion.
+  app.get('/api/v1/appearance', () => getAppearance(ctx));
 
   app.get('/api/v1/config', { preHandler: guard }, (req) => getConfig(ctx, req.auth!.actor));
 

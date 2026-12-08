@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Avatar } from '@/components/ui/avatar';
 import { Tooltip } from '@/components/ui/tooltip';
+import { useAppearance } from '@/components/ThemeProvider';
 import { useAuth } from '@/lib/auth';
 import { useApi } from '@/lib/hooks';
 import { groupedNav, isActive } from '@/lib/nav';
@@ -12,11 +13,27 @@ import type { Overview } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
 export function BrandMark({ className }: { className?: string }) {
+  const { logoUrl, brandName } = useAppearance();
+  if (logoUrl) {
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img src={logoUrl} alt="" aria-hidden referrerPolicy="no-referrer" className={cn('h-8 w-8 shrink-0 rounded-lg object-contain', className)} />;
+  }
   return (
-    <span aria-hidden className={cn('relative flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent font-display text-[15px] font-bold text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.2)]', className)}>
-      A
+    <span aria-hidden className={cn('relative flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent font-display text-[15px] font-bold text-accent-fg shadow-[inset_0_1px_0_rgb(255_255_255/0.2)]', className)}>
+      {brandName.charAt(0).toUpperCase()}
       <span className="absolute -bottom-px -right-px h-2 w-2 rounded-sm bg-bg" />
     </span>
+  );
+}
+
+/** Nom et sous-titre de la marque (page de connexion). */
+export function BrandTitle() {
+  const { brandName, tagline } = useAppearance();
+  return (
+    <div className="leading-tight">
+      <p className="font-display text-lg font-semibold tracking-tight">{brandName}</p>
+      <p className="text-xs text-muted">{tagline}</p>
+    </div>
   );
 }
 
@@ -27,6 +44,7 @@ export function Sidebar({ collapsed = false, onToggle, onNavigate }: { collapsed
   const groups = groupedNav(can);
   const { data } = useApi<Overview>('/api/v1/overview', { refreshInterval: 60_000 });
   const guild = data?.guild;
+  const { brandName, tagline } = useAppearance();
 
   return (
     <nav aria-label="Navigation principale" className="flex h-full flex-col">
@@ -34,8 +52,8 @@ export function Sidebar({ collapsed = false, onToggle, onNavigate }: { collapsed
         <BrandMark />
         {!collapsed && (
           <div className="min-w-0 leading-tight">
-            <p className="font-display text-[15px] font-semibold tracking-tight">Arasaka</p>
-            <p className="text-[11px] text-faint">Console d’administration</p>
+            <p className="font-display text-[15px] font-semibold tracking-tight">{brandName}</p>
+            <p className="text-[11px] text-faint">{tagline}</p>
           </div>
         )}
       </div>

@@ -179,6 +179,40 @@ export const messagesConfigSchema = z.object({
 });
 export type MessagesConfig = z.infer<typeof messagesConfigSchema>;
 
+// ---------- apparence du tableau de bord ----------
+
+const hexColor = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Couleur attendue au format #rrggbb');
+const LOGO_DATA_URI = /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/;
+/** Le CSS personnalisé ne doit ni charger de ressource externe ni sortir de sa balise <style>. */
+const FORBIDDEN_CSS = /@import|@charset|image-set\s*\(|\\|expression\s*\(|javascript:|behavior\s*:|-moz-binding|<\s*\/?\s*(style|script)/i;
+export function isSafeCss(css: string): boolean {
+  if (FORBIDDEN_CSS.test(css)) return false;
+  for (const m of css.matchAll(/url\s*\(\s*(['"]?)\s*([^)'"]*)/gi)) if (!/^data:image\//i.test(m[2] ?? '')) return false;
+  return true;
+}
+export const appearanceConfigSchema = z.object({
+  brandName: z.string().trim().min(1).max(40).default('Arasaka'),
+  tagline: z.string().trim().max(60).default('Console d’administration'),
+  /** URL https ou image intégrée (data URI png/jpeg/webp/gif, 150 Ko max) ; null = logo par défaut. */
+  logoUrl: z
+    .string()
+    .max(200_000)
+    .refine((v) => /^https:\/\/[^\s]+$/.test(v) || LOGO_DATA_URI.test(v), 'Logo : URL https ou image png/jpeg/webp/gif')
+    .nullable()
+    .default(null),
+  /** null = couleur d'origine du thème. */
+  accentColor: hexColor.nullable().default(null),
+  backgroundColor: hexColor.nullable().default(null),
+  surfaceColor: hexColor.nullable().default(null),
+  textColor: hexColor.nullable().default(null),
+  customCss: z
+    .string()
+    .max(8000)
+    .refine(isSafeCss, 'CSS refusé : @import, url() externe, image-set(), antislash, expression() et balises HTML sont interdits')
+    .default(''),
+});
+export type AppearanceConfig = z.infer<typeof appearanceConfigSchema>;
+
 /** Modules configurables. Chaque tâche ajoute son schéma ici. */
 export const MODULE_SCHEMAS = {
   moderation: moderationConfigSchema,
@@ -190,6 +224,7 @@ export const MODULE_SCHEMAS = {
   tickets: ticketsConfigSchema,
   messages: messagesConfigSchema,
   automations: automationsConfigSchema,
+  appearance: appearanceConfigSchema,
 } as const;
 export type ModuleName = keyof typeof MODULE_SCHEMAS;
 export const MODULE_NAMES = Object.keys(MODULE_SCHEMAS) as ModuleName[];

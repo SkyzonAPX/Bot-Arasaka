@@ -1,5 +1,5 @@
 import { ShieldCheck } from 'lucide-react';
-import { BrandMark } from '@/components/Sidebar';
+import { BrandMark, BrandTitle } from '@/components/Sidebar';
 
 export default function LoginPage() {
   return (
@@ -11,10 +11,7 @@ export default function LoginPage() {
       <div className="relative w-full max-w-sm animate-rise rounded-2xl border border-line bg-surface/90 p-8 shadow-pop backdrop-blur">
         <div className="mb-8 flex items-center gap-3">
           <BrandMark className="h-10 w-10 text-lg" />
-          <div className="leading-tight">
-            <p className="font-display text-lg font-semibold tracking-tight">Arasaka</p>
-            <p className="text-xs text-muted">Console d’administration</p>
-          </div>
+          <BrandTitle />
         </div>
         <h1 className="font-display text-2xl font-semibold tracking-tight">Connexion au staff</h1>
         <p className="mt-2 text-[13px] text-muted">Connectez-vous avec Discord. L’accès est réservé aux membres du staff autorisés.</p>

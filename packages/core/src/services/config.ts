@@ -20,6 +20,7 @@ const WRITE_PERMISSION: Record<ModuleName, PermissionKey> = {
   tickets: 'ticket.manage',
   messages: 'messages.manage',
   automations: 'audit.settings',
+  appearance: 'config.write',
 };
 
 type Json = Record<string, unknown>;
@@ -37,6 +38,11 @@ export async function loadModuleConfig<M extends ModuleName>(ctx: ServiceContext
   if (parsed.success) return parsed.data;
   ctx.logger.warn({ module: name, issues: parsed.error.issues.length }, 'configuration invalide, valeurs par défaut utilisées');
   return schema.parse({});
+}
+
+/** Apparence du tableau de bord : lisible sans droit particulier (le thème s'applique aussi à la page de connexion). */
+export async function getAppearance(ctx: ServiceContext): Promise<ModuleConfig<'appearance'>> {
+  return loadModuleConfig(ctx, 'appearance');
 }
 
 export async function getConfig(ctx: ServiceContext, actor: Actor): Promise<GuildConfigDto> {

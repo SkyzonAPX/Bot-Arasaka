@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Bricolage_Grotesque, Instrument_Sans, JetBrains_Mono } from 'next/font/google';
 import type { ReactNode } from 'react';
 import { Toaster } from 'sonner';
+import { ThemeProvider } from '@/components/ThemeProvider';
 import './globals.css';
 
 const heading = Bricolage_Grotesque({ subsets: ['latin'], variable: '--font-heading', display: 'swap' });
@@ -18,7 +19,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="fr" className={`dark ${heading.variable} ${body.variable} ${code.variable}`}>
       <body className="min-h-screen antialiased">
-        {children}
+        <ThemeProvider>{children}</ThemeProvider>
         <Toaster
           theme="dark"
           position="bottom-right"
