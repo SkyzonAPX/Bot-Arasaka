@@ -1,11 +1,13 @@
 'use client';
 
-import { Search } from 'lucide-react';
+import { Lightbulb, Search } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { EmptyState } from '@/components/EmptyState';
+import { PageHeader } from '@/components/PageHeader';
 import { SanctionTable } from '@/components/SanctionTable';
+import { UserChip } from '@/components/UserChip';
 import { Input } from '@/components/ui/input';
 import { useAuth } from '@/lib/auth';
 import { useApi } from '@/lib/hooks';
@@ -24,10 +26,11 @@ export default function ModerationPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-end justify-between gap-3">
-        <h1 className="font-display text-2xl font-semibold tracking-tight">Modération</h1>
-        {can('sanction.view') && <Link href="/moderation/insights" className="text-sm text-muted hover:text-fg hover:underline">Intelligence de modération →</Link>}
-      </div>
+      <PageHeader
+        title="Modération"
+        description="Trouvez un membre pour agir sur lui, et suivez les sanctions en cours."
+        actions={can('sanction.view') ? <Link href="/moderation/insights" className="inline-flex h-8 items-center gap-1.5 rounded-md border border-line bg-surface px-3 text-xs text-fg transition-colors hover:bg-hover"><Lightbulb className="h-3.5 w-3.5" aria-hidden />Intelligence de modération</Link> : undefined}
+      />
       <section className="space-y-3" aria-label="Trouver un membre">
         <div className="relative max-w-md">
           <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-muted" aria-hidden />
@@ -36,12 +39,11 @@ export default function ModerationPage() {
         {found && (found.items.length === 0 ? (
           <EmptyState icon={Search} title="Aucun membre trouvé" />
         ) : (
-          <ul className="max-w-md divide-y divide-line rounded-lg border border-line">
+          <ul className="max-w-md divide-y divide-line-soft overflow-hidden rounded-xl border border-line animate-fade-in">
             {found.items.map((m) => (
               <li key={m.userId}>
-                <button className="flex w-full items-center justify-between px-4 py-2 text-left text-sm hover:bg-surface" onClick={() => router.push(`/members/${m.userId}`)}>
-                  <span>{m.displayName ?? m.username}</span>
-                  <span className="font-mono text-xs text-muted">{m.userId}</span>
+                <button className="flex w-full items-center px-4 py-2 text-left transition-colors hover:bg-surface focus-visible:bg-surface" onClick={() => router.push(`/members/${m.userId}`)}>
+                  <UserChip id={m.userId} identity={{ userId: m.userId, username: m.username, displayName: m.displayName ?? null, avatar: m.avatar ?? null }} />
                 </button>
               </li>
             ))}
@@ -50,7 +52,7 @@ export default function ModerationPage() {
       </section>
       {can('sanction.view') && (
         <section className="space-y-2" aria-label="Sanctions actives">
-          <h2 className="text-sm font-medium">Sanctions actives</h2>
+          <h2 className="font-display text-[15px] font-medium">Sanctions actives</h2>
           <SanctionTable
             rows={active?.items}
             loading={!active}

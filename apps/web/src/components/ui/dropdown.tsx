@@ -1,6 +1,7 @@
 'use client';
 
 import * as Primitive from '@radix-ui/react-dropdown-menu';
+import { Check } from 'lucide-react';
 import type { ComponentPropsWithoutRef } from 'react';
 import { cn } from '@/lib/utils';
 
@@ -31,5 +32,22 @@ export function DropdownMenuItem({ className, danger, ...props }: ComponentProps
       )}
       {...props}
     />
+  );
+}
+
+export function DropdownMenuCheckboxItem({ className, children, ...props }: ComponentPropsWithoutRef<typeof Primitive.CheckboxItem>) {
+  return (
+    <Primitive.CheckboxItem
+      className={cn('flex cursor-pointer select-none items-center gap-2 rounded-md px-2 py-1.5 text-[13px] outline-none transition-colors data-[highlighted]:bg-hover', className)}
+      onSelect={(e) => e.preventDefault()}
+      {...props}
+    >
+      <span className="flex h-4 w-4 items-center justify-center rounded border border-line bg-surface">
+        <Primitive.ItemIndicator>
+          <Check className="h-3 w-3 text-accent" aria-hidden />
+        </Primitive.ItemIndicator>
+      </span>
+      {children}
+    </Primitive.CheckboxItem>
   );
 }

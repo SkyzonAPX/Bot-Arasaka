@@ -19,6 +19,7 @@ Base `/api/v1`, JSON, authentification par cookie de session + en-tête `x-csrf-
 | Messages | `POST/PUT messages`, `GET/POST messages/scheduled`, `PATCH/DELETE messages/scheduled/:id`, `GET/POST messages/templates`, `DELETE messages/templates/:id` |
 | Panneaux / sondages | `GET/POST role-panels`, `DELETE role-panels/:id`, `GET/POST polls`, `POST polls/:id/close` |
 | Intelligence / analytique | `GET moderation/insights?days=`, `GET analytics?days=`, `GET search?q=` (sanctions, tickets), `GET notifications`, `POST notifications/seen` |
+| Rapports | `POST reports/weekly/send` (rapport hebdomadaire, `audit.settings`) |
 | Confidentialité | `POST privacy/members/:id/erase` |
 
 Les schémas de requête sont dans `packages/shared/src` (Zod). Un document OpenAPI n'est pas généré : cette page et les schémas Zod font référence.

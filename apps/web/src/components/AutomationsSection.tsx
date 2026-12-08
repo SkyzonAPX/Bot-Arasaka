@@ -2,6 +2,8 @@
 
 import { Plus, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { toast } from 'sonner';
+import { apiFetch } from '@/lib/api';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -10,7 +12,9 @@ import { useApi } from '@/lib/hooks';
 
 interface RuleDto { enabled: boolean; simulate: boolean; params: Record<string, number> }
 export interface CustomRuleDto { id: string; name: string; enabled: boolean; simulate: boolean; sanctionTypes: string[]; minCount: number; windowDays: number; action: 'alert' | 'openCase' }
-export interface AutomationsConfigDto { enabled: boolean; alertChannelId: string | null; rules: Record<string, RuleDto>; custom: CustomRuleDto[] }
+export interface WeeklyReportDto { enabled: boolean; channelId: string | null; weekday: number; hourUtc: number }
+export interface AutomationsConfigDto { enabled: boolean; alertChannelId: string | null; rules: Record<string, RuleDto>; custom: CustomRuleDto[]; weeklyReport: WeeklyReportDto }
+const WEEKDAYS = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
 const TYPE_LABELS: Record<string, string> = { WARN: 'Avertissement', TIMEOUT: 'Mise en sourdine', KICK: 'Expulsion', SOFTBAN: 'Softban', BAN: 'Bannissement' };
 const newId = () => Math.random().toString(36).slice(2, 10).padEnd(8, '0');
 interface EventDto { id: string; at: string; ruleId: string; userId: string | null; simulated: boolean; outcome: string }
@@ -67,6 +71,30 @@ export function AutomationsSection({ config, channels, canWrite, onSave, busy }:
             </div>
           );
         })}
+      </div>
+      <div className="space-y-3 rounded-md border border-line p-3">
+        <div>
+          <h3 className="text-sm font-medium">Rapport hebdomadaire</h3>
+          <p className="text-xs text-muted">Publie chaque semaine une synthèse (activité, arrivées, modération, récidivistes) dans un salon. Compteurs agrégés uniquement. Désactivé par défaut.</p>
+        </div>
+        <div className="flex flex-wrap items-end gap-3">
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" aria-label="Activer le rapport hebdomadaire" checked={draft.weeklyReport.enabled} disabled={!canWrite} onChange={(e) => setDraft({ ...draft, weeklyReport: { ...draft.weeklyReport, enabled: e.target.checked } })} />Activé</label>
+          <label className="space-y-1 text-xs text-muted">Salon
+            <select aria-label="Salon du rapport" className="block h-9 rounded-md border border-line bg-bg px-2 text-sm text-fg" disabled={!canWrite} value={draft.weeklyReport.channelId ?? ''} onChange={(e) => setDraft({ ...draft, weeklyReport: { ...draft.weeklyReport, channelId: e.target.value || null } })}>
+              <option value="">Choisir…</option>
+              {channels.map((c) => <option key={c.id} value={c.id}>#{c.name}</option>)}
+            </select>
+          </label>
+          <label className="space-y-1 text-xs text-muted">Jour
+            <select aria-label="Jour du rapport" className="block h-9 rounded-md border border-line bg-bg px-2 text-sm text-fg" disabled={!canWrite} value={draft.weeklyReport.weekday} onChange={(e) => setDraft({ ...draft, weeklyReport: { ...draft.weeklyReport, weekday: Number(e.target.value) } })}>
+              {WEEKDAYS.map((d, i) => <option key={d} value={i}>{d}</option>)}
+            </select>
+          </label>
+          <label className="space-y-1 text-xs text-muted">Heure (UTC)<Input className="w-20" inputMode="numeric" aria-label="Heure du rapport (UTC)" value={draft.weeklyReport.hourUtc} disabled={!canWrite} onChange={(e) => setDraft({ ...draft, weeklyReport: { ...draft.weeklyReport, hourUtc: Number(e.target.value) } })} /></label>
+          {canWrite && (
+            <Button size="sm" disabled={!config.weeklyReport.channelId} title="Publie le rapport maintenant dans le salon enregistré" onClick={() => void apiFetch('/api/v1/reports/weekly/send', { method: 'POST', body: {} }).then(() => toast.success('Rapport publié.')).catch((e: unknown) => toast.error(e instanceof Error ? e.message : 'Envoi impossible.'))}>Publier maintenant</Button>
+          )}
+        </div>
       </div>
       <div className="space-y-3">
         <div className="flex items-center justify-between">

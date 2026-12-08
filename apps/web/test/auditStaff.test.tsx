@@ -9,7 +9,7 @@ import { visibleNav } from '../src/lib/nav';
 vi.mock('../src/lib/api', () => ({ apiFetch: vi.fn().mockResolvedValue({ items: [] }) }));
 
 const rule = { enabled: false, simulate: true, params: {} };
-const config: AutomationsConfigDto = { enabled: true, alertChannelId: null, rules: { spamAlert: { ...rule, params: { messages: 15, windowSeconds: 10 } }, firstSanctionCase: rule }, custom: [] };
+const config: AutomationsConfigDto = { enabled: true, alertChannelId: null, rules: { spamAlert: { ...rule, params: { messages: 15, windowSeconds: 10 } }, firstSanctionCase: rule }, custom: [], weeklyReport: { enabled: false, channelId: null, weekday: 1, hourUtc: 8 } };
 
 describe('navigation', () => {
   it('masque Audit et Staff sans permission', () => {

@@ -66,8 +66,9 @@ function references(name: ModuleName, value: unknown): { channels: string[]; rol
     out.channels.push(...[v.welcome.channelId, v.leave.channelId].filter((c): c is string => !!c));
   }
   if (name === 'automations') {
-    const v = value as { alertChannelId: string | null };
+    const v = value as { alertChannelId: string | null; weeklyReport?: { channelId: string | null } };
     if (v.alertChannelId) out.channels.push(v.alertChannelId);
+    if (v.weeklyReport?.channelId) out.channels.push(v.weeklyReport.channelId);
   }
   if (name === 'roles') {
     const v = value as { joinRoleIds: string[]; conditionalRoles: { roleId: string }[] };

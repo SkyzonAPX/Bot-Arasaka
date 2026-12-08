@@ -3,8 +3,10 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { PageHeader } from '@/components/PageHeader';
 import { SanctionTable } from '@/components/SanctionTable';
 import { Input } from '@/components/ui/input';
+import { Select } from '@/components/ui/select';
 import { apiFetch } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { SANCTION_LABELS, STATUS_LABELS } from '@/lib/format';
@@ -29,19 +31,20 @@ export default function SanctionsPage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="font-display text-2xl font-semibold tracking-tight">Sanctions</h1>
-      <div className="flex flex-wrap gap-3">
+      <PageHeader title="Sanctions" description="Historique complet des sanctions du serveur. Clic droit sur une ligne pour ouvrir la fiche ou annuler." />
+      <div className="flex flex-wrap gap-2">
         <Input className="max-w-xs" placeholder="Membre (nom ou identifiant)" aria-label="Membre" value={target} onChange={(e) => { setTarget(e.target.value); setPage(0); }} />
-        <select aria-label="Type" className="h-9 rounded-md border border-line bg-surface px-3 text-sm" value={type} onChange={(e) => { setType(e.target.value); setPage(0); }}>
+        <Select aria-label="Type" value={type} onChange={(e) => { setType(e.target.value); setPage(0); }}>
           <option value="">Tous les types</option>
           {Object.entries(SANCTION_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-        </select>
-        <select aria-label="Statut" className="h-9 rounded-md border border-line bg-surface px-3 text-sm" value={status} onChange={(e) => { setStatus(e.target.value); setPage(0); }}>
+        </Select>
+        <Select aria-label="Statut" value={status} onChange={(e) => { setStatus(e.target.value); setPage(0); }}>
           <option value="">Tous les statuts</option>
           {Object.entries(STATUS_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-        </select>
+        </Select>
       </div>
       <SanctionTable
+        summary={data ? `${data.total} sanction${data.total > 1 ? 's' : ''}` : undefined}
         rows={data?.items}
         loading={isLoading}
         canRevert={can('sanction.revert')}

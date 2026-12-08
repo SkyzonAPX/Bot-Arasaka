@@ -4,6 +4,7 @@ import { AlertTriangle, UserCog } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { DataTable } from '@/components/DataTable';
+import { PageHeader } from '@/components/PageHeader';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -33,22 +34,24 @@ export default function RolesPage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="font-display text-2xl font-semibold tracking-tight">Rôles</h1>
+      <PageHeader title="Gestion des rôles" description="Rôles du serveur Discord, triés par position. Les permissions sensibles sont signalées." />
       <div className="flex max-w-md gap-2">
         <Input placeholder="Nom du nouveau rôle" aria-label="Nom du rôle" value={name} onChange={(e) => setName(e.target.value)} />
         <Button variant="primary" disabled={busy || !name.trim()} onClick={() => void create()}>Créer</Button>
       </div>
       <DataTable
         rows={data?.roles}
+        storageKey="roles"
+        summary={data ? `${data.roles.length} rôle${data.roles.length > 1 ? 's' : ''}` : undefined}
         loading={isLoading}
         rowKey={(r) => r.id}
         empty={{ icon: UserCog, title: 'Aucun rôle' }}
         columns={[
           { key: 'name', header: 'Rôle', cell: (r) => <span className="flex items-center gap-2"><span className="h-3 w-3 rounded-full border border-line" style={{ background: r.color ? `#${r.color.toString(16).padStart(6, '0')}` : 'transparent' }} aria-hidden />{r.name}</span> },
-          { key: 'pos', header: 'Position', cell: (r) => r.position },
-          { key: 'members', header: 'Membres', cell: (r) => r.memberCount },
+          { key: 'pos', header: 'Position', className: 'tabular-nums', cell: (r) => r.position },
+          { key: 'members', header: 'Membres', className: 'tabular-nums', cell: (r) => r.memberCount },
           { key: 'managed', header: 'Origine', cell: (r) => (r.managed ? <Badge>Intégration</Badge> : 'Manuel') },
-          { key: 'danger', header: 'Permissions sensibles', cell: (r) => r.dangerous.length ? <span className="flex flex-wrap items-center gap-1 text-warning"><AlertTriangle className="h-4 w-4" aria-hidden />{r.dangerous.join(', ')}</span> : <span className="text-muted">—</span> },
+          { key: 'danger', header: 'Permissions sensibles', cell: (r) => r.dangerous.length ? <span className="flex flex-wrap items-center gap-1 text-warning"><AlertTriangle className="h-4 w-4" aria-hidden />{r.dangerous.join(', ')}</span> : <span className="text-faint">Aucune</span> },
         ]}
       />
     </div>

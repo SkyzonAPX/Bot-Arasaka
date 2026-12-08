@@ -42,6 +42,15 @@ export type CustomRule = z.infer<typeof customRuleSchema>;
 export const automationsConfigSchema = z.object({
   enabled: z.boolean().default(true),
   alertChannelId: z.string().regex(/^\d{5,25}$/).nullable().default(null),
+  /** Rapport hebdomadaire publié dans un salon (désactivé par défaut). Jour 0 = dimanche, heure en UTC. */
+  weeklyReport: z
+    .object({
+      enabled: z.boolean().default(false),
+      channelId: z.string().regex(/^\d{5,25}$/).nullable().default(null),
+      weekday: z.number().int().min(0).max(6).default(1),
+      hourUtc: z.number().int().min(0).max(23).default(8),
+    })
+    .prefault({}),
   custom: z.array(customRuleSchema).max(20).default([]).refine((rules) => new Set(rules.map((r) => r.id)).size === rules.length, 'Identifiants de règle en double.'),
   rules: z
     .object({

@@ -13,7 +13,7 @@ const LABELS: Record<string, string> = {
   'access.grant': 'Accès accordé', 'access.revoke': 'Accès retiré', 'access.mapping': 'Correspondance de rôle',
   'auth.login': 'Connexion', 'auth.logout': 'Déconnexion', 'auth.denied': 'Connexion refusée', 'permission.denied': 'Permission refusée',
   'security.level': 'Niveau de sécurité', 'security.lockdown': 'Verrouillage d’urgence', 'security.lockdown.lift': 'Fin du verrouillage',
-  'automod.rule.create': 'Règle créée', 'automod.rule.update': 'Règle modifiée', 'automod.rule.delete': 'Règle supprimée', 'automation.run': 'Automatisation exécutée',
+  'automod.rule.create': 'Règle créée', 'automod.rule.update': 'Règle modifiée', 'automod.rule.delete': 'Règle supprimée', 'automation.run': 'Automatisation exécutée', 'report.weekly': 'Rapport hebdomadaire publié',
   'bulk.prepare': 'Action groupée préparée', 'bulk.execute': 'Action groupée exécutée',
   'case.open': 'Dossier ouvert', 'case.close': 'Dossier clos', 'case.assign': 'Dossier assigné', 'case.attach': 'Pièce jointe au dossier',
   'role.create': 'Rôle créé', 'role.edit': 'Rôle modifié',
