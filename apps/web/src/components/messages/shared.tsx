@@ -39,9 +39,9 @@ export function ChannelSelect({ value, onChange, channels, allowNone, required }
 }
 
 /** Panneau latéral de création : titre, description, corps défilant, pied avec actions. */
-export function FormSheet({ open, onOpenChange, title, description, children, submitLabel, busy, canSubmit, onSubmit }: {
+export function FormSheet({ open, onOpenChange, title, description, children, submitLabel, busyLabel = 'Publication…', busy, canSubmit, onSubmit }: {
   open: boolean; onOpenChange: (o: boolean) => void; title: string; description: string; children: ReactNode;
-  submitLabel: string; busy: boolean; canSubmit: boolean; onSubmit: () => void;
+  submitLabel: string; busyLabel?: string; busy: boolean; canSubmit: boolean; onSubmit: () => void;
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -54,7 +54,7 @@ export function FormSheet({ open, onOpenChange, title, description, children, su
           <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">{children}</div>
           <div className="flex justify-end gap-2 border-t border-line-soft px-6 py-4">
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)} disabled={busy}>Annuler</Button>
-            <Button type="submit" variant="primary" disabled={!canSubmit || busy}>{busy ? 'Publication…' : submitLabel}</Button>
+            <Button type="submit" variant="primary" disabled={!canSubmit || busy}>{busy ? busyLabel : submitLabel}</Button>
           </div>
         </form>
       </SheetContent>

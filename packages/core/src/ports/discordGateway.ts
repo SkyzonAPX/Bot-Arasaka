@@ -41,6 +41,44 @@ export interface GatewayChannel {
   name: string;
   type: 'text' | 'voice' | 'category' | 'forum' | 'other';
   parentId?: string | undefined;
+  position?: number | undefined;
+  topic?: string | undefined;
+  nsfw?: boolean | undefined;
+  slowmodeSeconds?: number | undefined;
+  userLimit?: number | undefined;
+  bitrate?: number | undefined;
+  /** Salon d'annonces (type `text` côté Discord, avec publication croisée). */
+  announcement?: boolean | undefined;
+}
+
+export type ChannelCreateKind = 'text' | 'voice' | 'category' | 'forum' | 'announcement';
+
+export interface ChannelCreateInput {
+  name: string;
+  type: ChannelCreateKind;
+  parentId?: string | null | undefined;
+  topic?: string | undefined;
+  nsfw?: boolean | undefined;
+}
+
+export interface ChannelEditInput {
+  name?: string | undefined;
+  topic?: string | undefined;
+  nsfw?: boolean | undefined;
+  slowmodeSeconds?: number | undefined;
+  /** `null` sort le salon de sa catégorie. */
+  parentId?: string | null | undefined;
+  position?: number | undefined;
+  userLimit?: number | undefined;
+  bitrate?: number | undefined;
+}
+
+/** Surcharge de permissions d'un rôle ou d'un membre sur un salon. */
+export interface ChannelOverwrite {
+  id: string;
+  kind: 'role' | 'member';
+  allow: string[];
+  deny: string[];
 }
 
 export interface EmbedPayload {
@@ -117,12 +155,22 @@ export interface DiscordGateway {
   listRoles(): Promise<GatewayRole[]>;
   createRole(input: RoleInput, reason?: string): Promise<GatewayRole>;
   editRole(roleId: string, input: RoleInput, reason?: string): Promise<GatewayRole>;
+  /** Supprime un rôle ; `false` s'il n'existe déjà plus. */
+  deleteRole(roleId: string, reason?: string): Promise<boolean>;
+  /** Déplace un rôle à la position donnée dans la hiérarchie. */
+  setRolePosition(roleId: string, position: number, reason?: string): Promise<GatewayRole>;
   listChannels(): Promise<GatewayChannel[]>;
 
   /** Crée un salon textuel visible uniquement des utilisateurs/rôles listés (et du bot). */
   createPrivateChannel(input: { name: string; parentId?: string | undefined; topic?: string | undefined; userIds: string[]; roleIds: string[] }, reason?: string): Promise<{ id: string }>;
   /** Donne ou retire l'accès d'un utilisateur à un salon privé. */
   setChannelAccess(channelId: string, userId: string, allow: boolean, reason?: string): Promise<void>;
+  createChannel(input: ChannelCreateInput, reason?: string): Promise<GatewayChannel>;
+  editChannel(channelId: string, input: ChannelEditInput, reason?: string): Promise<GatewayChannel>;
+  getChannelOverwrites(channelId: string): Promise<ChannelOverwrite[]>;
+  /** Remplace la surcharge d'un rôle/membre ; les permissions absentes des deux listes redeviennent « héritées ». */
+  setChannelOverwrite(channelId: string, targetId: string, perms: { allow: string[]; deny: string[] }, reason?: string): Promise<void>;
+  removeChannelOverwrite(channelId: string, targetId: string, reason?: string): Promise<void>;
   /** Supprime un salon ; `false` s'il n'existe déjà plus. */
   deleteChannel(channelId: string, reason?: string): Promise<boolean>;
 }

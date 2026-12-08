@@ -1,5 +1,8 @@
 import { DiscordFailureError } from '../errors';
 import type {
+  ChannelCreateInput,
+  ChannelEditInput,
+  ChannelOverwrite,
   DiscordGateway,
   GatewayChannel,
   GatewayGuild,
@@ -324,6 +327,74 @@ export class FakeGateway implements DiscordGateway {
     if (!role) throw new DiscordFailureError('Rôle introuvable.');
     Object.assign(role, input);
     return Promise.resolve(role);
+  }
+
+  deleteRole(roleId: string, reason?: string): Promise<boolean> {
+    this.enter('deleteRole', [roleId, reason]);
+    return Promise.resolve(this.roles.delete(roleId));
+  }
+
+  setRolePosition(roleId: string, position: number, reason?: string): Promise<GatewayRole> {
+    this.enter('setRolePosition', [roleId, position, reason]);
+    const role = this.roles.get(roleId);
+    if (!role) throw new DiscordFailureError('Rôle introuvable.');
+    role.position = position;
+    return Promise.resolve(role);
+  }
+
+  readonly overwrites = new Map<string, Map<string, { allow: string[]; deny: string[] }>>();
+
+  createChannel(input: ChannelCreateInput, reason?: string): Promise<GatewayChannel> {
+    this.enter('createChannel', [input, reason]);
+    const channel: GatewayChannel = {
+      id: `ch-${++this.seq}`,
+      name: input.name,
+      type: input.type === 'announcement' ? 'text' : input.type,
+      ...(input.parentId ? { parentId: input.parentId } : {}),
+      ...(input.topic !== undefined ? { topic: input.topic } : {}),
+      ...(input.nsfw !== undefined ? { nsfw: input.nsfw } : {}),
+      position: this.channels.length,
+      announcement: input.type === 'announcement',
+    };
+    this.channels.push(channel);
+    return Promise.resolve(channel);
+  }
+
+  editChannel(channelId: string, input: ChannelEditInput, reason?: string): Promise<GatewayChannel> {
+    this.enter('editChannel', [channelId, input, reason]);
+    const channel = this.channels.find((c) => c.id === channelId);
+    if (!channel) throw new DiscordFailureError('Salon introuvable.');
+    if (input.name !== undefined) channel.name = input.name;
+    if (input.topic !== undefined) channel.topic = input.topic;
+    if (input.nsfw !== undefined) channel.nsfw = input.nsfw;
+    if (input.slowmodeSeconds !== undefined) channel.slowmodeSeconds = input.slowmodeSeconds;
+    if (input.userLimit !== undefined) channel.userLimit = input.userLimit;
+    if (input.bitrate !== undefined) channel.bitrate = input.bitrate;
+    if (input.position !== undefined) channel.position = input.position;
+    if (input.parentId !== undefined) {
+      if (input.parentId === null) delete channel.parentId;
+      else channel.parentId = input.parentId;
+    }
+    return Promise.resolve(channel);
+  }
+
+  getChannelOverwrites(channelId: string): Promise<ChannelOverwrite[]> {
+    this.enter('getChannelOverwrites', [channelId]);
+    return Promise.resolve([...(this.overwrites.get(channelId) ?? new Map()).entries()].map(([id, p]) => ({ id, kind: 'role' as const, ...p })));
+  }
+
+  setChannelOverwrite(channelId: string, targetId: string, perms: { allow: string[]; deny: string[] }, reason?: string): Promise<void> {
+    this.enter('setChannelOverwrite', [channelId, targetId, perms, reason]);
+    const m = this.overwrites.get(channelId) ?? new Map();
+    m.set(targetId, perms);
+    this.overwrites.set(channelId, m);
+    return Promise.resolve();
+  }
+
+  removeChannelOverwrite(channelId: string, targetId: string, reason?: string): Promise<void> {
+    this.enter('removeChannelOverwrite', [channelId, targetId, reason]);
+    this.overwrites.get(channelId)?.delete(targetId);
+    return Promise.resolve();
   }
 
   readonly channelAccess = new Map<string, Set<string>>();

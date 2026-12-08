@@ -56,3 +56,4 @@ export * from './services/reports';
 export * from './services/auditAnomalies';
 export * from './services/memberReports';
 export * from './services/memberMessageActions';
+export * from './services/channelManagement';

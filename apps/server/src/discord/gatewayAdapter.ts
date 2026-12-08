@@ -1,5 +1,8 @@
 import {
   DiscordFailureError,
+  type ChannelCreateInput,
+  type ChannelEditInput,
+  type ChannelOverwrite,
   type DiscordGateway,
   type GatewayChannel,
   type GatewayGuild,
@@ -11,8 +14,10 @@ import {
 import {
   ChannelType,
   DiscordAPIError,
+  OverwriteType,
   type Client,
   type Guild,
+  type GuildBasedChannel,
   type GuildMember,
   type PermissionResolvable,
   type Role,
@@ -399,6 +404,109 @@ export class DiscordJsGateway implements DiscordGateway {
     const channels = await call(() => g.channels.fetch());
     return [...channels.values()]
       .filter((c): c is NonNullable<typeof c> => c !== null)
-      .map((c) => ({ id: c.id, name: c.name, type: channelKind(c.type), parentId: c.parentId ?? undefined }));
+      .map((c) => this.mapChannel(c));
+  }
+
+  private mapChannel(c: GuildBasedChannel): GatewayChannel {
+    const text = 'topic' in c;
+    return {
+      id: c.id,
+      name: c.name,
+      type: channelKind(c.type),
+      parentId: c.parentId ?? undefined,
+      position: 'rawPosition' in c ? c.rawPosition : undefined,
+      topic: text ? (c.topic ?? undefined) : undefined,
+      nsfw: 'nsfw' in c ? c.nsfw : undefined,
+      slowmodeSeconds: 'rateLimitPerUser' in c ? (c.rateLimitPerUser ?? 0) : undefined,
+      userLimit: 'userLimit' in c ? c.userLimit : undefined,
+      bitrate: 'bitrate' in c ? c.bitrate : undefined,
+      announcement: c.type === ChannelType.GuildAnnouncement,
+    };
+  }
+
+  async deleteRole(roleId: string, reason?: string): Promise<boolean> {
+    const g = await this.guild();
+    try {
+      const role = await g.roles.fetch(roleId);
+      if (!role) return false;
+      await role.delete(reason);
+      return true;
+    } catch (error) {
+      if (isUnknown(error, 10011)) return false;
+      return wrapError(error);
+    }
+  }
+
+  async setRolePosition(roleId: string, position: number, reason?: string): Promise<GatewayRole> {
+    const g = await this.guild();
+    const role = await call(() => g.roles.fetch(roleId));
+    if (!role) throw new DiscordFailureError('Rôle introuvable.');
+    return this.mapRole(await call(() => role.setPosition(position, { reason })));
+  }
+
+  async createChannel(input: ChannelCreateInput, reason?: string): Promise<GatewayChannel> {
+    const g = await this.guild();
+    const type = { text: ChannelType.GuildText, voice: ChannelType.GuildVoice, category: ChannelType.GuildCategory, forum: ChannelType.GuildForum, announcement: ChannelType.GuildAnnouncement }[input.type];
+    const created = await call(() =>
+      g.channels.create({
+        name: input.name.slice(0, 100),
+        type,
+        ...(input.parentId && input.type !== 'category' ? { parent: input.parentId } : {}),
+        ...(input.topic && input.type !== 'voice' && input.type !== 'category' ? { topic: input.topic.slice(0, 1024) } : {}),
+        ...(input.nsfw !== undefined && input.type !== 'voice' && input.type !== 'category' ? { nsfw: input.nsfw } : {}),
+        reason,
+      } as never),
+    );
+    return this.mapChannel(created as GuildBasedChannel);
+  }
+
+  async editChannel(channelId: string, input: ChannelEditInput, reason?: string): Promise<GatewayChannel> {
+    const g = await this.guild();
+    const channel = await call(() => g.channels.fetch(channelId));
+    if (!channel) throw new DiscordFailureError('Salon introuvable.');
+    const editable = channel as unknown as { edit(options: object): Promise<GuildBasedChannel> };
+    const edited = await call(() =>
+      editable.edit({
+        ...(input.name !== undefined ? { name: input.name.slice(0, 100) } : {}),
+        ...(input.topic !== undefined ? { topic: input.topic.slice(0, 1024) } : {}),
+        ...(input.nsfw !== undefined ? { nsfw: input.nsfw } : {}),
+        ...(input.slowmodeSeconds !== undefined ? { rateLimitPerUser: input.slowmodeSeconds } : {}),
+        ...(input.parentId !== undefined ? { parent: input.parentId } : {}),
+        ...(input.position !== undefined ? { position: input.position } : {}),
+        ...(input.userLimit !== undefined ? { userLimit: input.userLimit } : {}),
+        ...(input.bitrate !== undefined ? { bitrate: input.bitrate } : {}),
+        reason,
+      }),
+    );
+    return this.mapChannel(edited);
+  }
+
+  async getChannelOverwrites(channelId: string): Promise<ChannelOverwrite[]> {
+    const channel = await call(() => this.client.channels.fetch(channelId));
+    if (!channel || !('permissionOverwrites' in channel)) throw new DiscordFailureError('Salon introuvable.');
+    return [...channel.permissionOverwrites.cache.values()].map((o) => ({
+      id: o.id,
+      kind: o.type === OverwriteType.Role ? ('role' as const) : ('member' as const),
+      allow: o.allow.toArray(),
+      deny: o.deny.toArray(),
+    }));
+  }
+
+  async setChannelOverwrite(channelId: string, targetId: string, perms: { allow: string[]; deny: string[] }, reason?: string): Promise<void> {
+    const channel = await call(() => this.client.channels.fetch(channelId));
+    if (!channel || !('permissionOverwrites' in channel)) throw new DiscordFailureError('Salon introuvable.');
+    await call(() => channel.permissionOverwrites.set(
+      [
+        ...channel.permissionOverwrites.cache.filter((o) => o.id !== targetId).map((o) => ({ id: o.id, type: o.type, allow: o.allow, deny: o.deny })),
+        { id: targetId, allow: perms.allow as PermissionResolvable, deny: perms.deny as PermissionResolvable },
+      ],
+      reason,
+    ));
+  }
+
+  async removeChannelOverwrite(channelId: string, targetId: string, reason?: string): Promise<void> {
+    const channel = await call(() => this.client.channels.fetch(channelId));
+    if (!channel || !('permissionOverwrites' in channel)) throw new DiscordFailureError('Salon introuvable.');
+    await call(() => channel.permissionOverwrites.delete(targetId, reason));
   }
 }

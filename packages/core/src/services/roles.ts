@@ -2,6 +2,7 @@ import type { RoleInput } from '../ports/discordGateway';
 import type { Actor } from '../actor';
 import type { ServiceContext } from '../context';
 import { ForbiddenError, HierarchyError, NotFoundError, ValidationError } from '../errors';
+import { ROLE_PERMISSION_KEYS } from '@arasaka/shared';
 import { dangerousPermissions } from '../permissions';
 import { audit, requirePermission } from './audit';
 import { resolveAccess } from './access';
@@ -59,6 +60,8 @@ async function assertBelowBot(ctx: ServiceContext, actor: Actor, position: numbe
 }
 
 function validateRoleInput(input: RoleInput): void {
+  const unknown = (input.permissions ?? []).filter((p) => !ROLE_PERMISSION_KEYS.includes(p));
+  if (unknown.length > 0) throw new ValidationError(`Permission inconnue : ${unknown.join(', ')}.`);
   if (input.name !== undefined && (input.name.trim().length < 1 || input.name.length > 100)) throw new ValidationError('Nom de rôle invalide (1 à 100 caractères).');
   if (input.color !== undefined && (!Number.isInteger(input.color) || input.color < 0 || input.color > 0xffffff)) throw new ValidationError('Couleur invalide.');
 }
@@ -89,6 +92,56 @@ export async function editRole(ctx: ServiceContext, actor: Actor, roleId: string
     after: { name: updated.name, permissions: updated.permissions, color: updated.color },
   });
   return updated;
+}
+
+/** Rôles référencés ailleurs dans le tableau de bord : les supprimer laisserait des références mortes. */
+async function roleUsages(ctx: ServiceContext, roleId: string): Promise<string[]> {
+  const usages: string[] = [];
+  const cfg = await loadModuleConfig(ctx, 'roles');
+  if (cfg.joinRoleIds.includes(roleId) || cfg.conditionalRoles.some((c) => c.roleId === roleId)) usages.push('rôles d’arrivée automatiques');
+  const panels = await ctx.prisma.rolePanel.findMany({ where: { guildId: ctx.guildId }, select: { title: true, roles: true } });
+  for (const p of panels) if ((p.roles as { roleId: string }[]).some((r) => r.roleId === roleId)) usages.push(`panneau de rôles « ${p.title} »`);
+  if ((await ctx.prisma.discordRoleMapping.count({ where: { guildId: ctx.guildId, discordRoleId: roleId } })) > 0) usages.push('accès au tableau de bord');
+  return usages;
+}
+
+/** Supprime un rôle : refusé s'il est géré par une intégration, au-dessus de l'acteur/du bot, ou encore utilisé par le bot. */
+export async function deleteRole(ctx: ServiceContext, actor: Actor, roleId: string) {
+  await requirePermission(ctx, actor, 'role.manage', { targetId: roleId });
+  const role = (await ctx.gateway.listRoles()).find((r) => r.id === roleId);
+  if (!role) throw new NotFoundError('Rôle introuvable.');
+  if (role.managed) throw new ValidationError('Ce rôle est géré par une intégration : il ne peut pas être supprimé ici.');
+  await assertBelowBot(ctx, actor, role.position);
+  const usages = await roleUsages(ctx, roleId);
+  if (usages.length > 0) throw new ValidationError(`Ce rôle est encore utilisé (${usages.join(' ; ')}). Retirez-le d’abord de ces réglages.`);
+  await ctx.gateway.deleteRole(roleId, `Supprimé par ${actor.discordUserId}`);
+  await audit(ctx, { actor, action: 'role.delete', targetId: roleId, before: { name: role.name, permissions: role.permissions, color: role.color, position: role.position } });
+}
+
+/** Copie un rôle (nom, couleur, options, permissions) ; les permissions dangereuses exigent le même droit que pour une création. */
+export async function duplicateRole(ctx: ServiceContext, actor: Actor, roleId: string, input: { name?: string | undefined } = {}) {
+  await requirePermission(ctx, actor, 'role.manage', { targetId: roleId });
+  const role = (await ctx.gateway.listRoles()).find((r) => r.id === roleId);
+  if (!role) throw new NotFoundError('Rôle introuvable.');
+  const copy = { name: (input.name?.trim() || `${role.name} (copie)`).slice(0, 100), color: role.color, hoist: role.hoist, mentionable: role.mentionable, permissions: role.permissions };
+  await assertMayGrantDangerous(ctx, actor, copy.permissions);
+  const created = await ctx.gateway.createRole(copy, `Copie de ${role.name} par ${actor.discordUserId}`);
+  await audit(ctx, { actor, action: 'role.create', targetId: created.id, meta: { duplicateOf: roleId }, after: { name: created.name, permissions: created.permissions } });
+  return created;
+}
+
+/** Déplace un rôle dans la hiérarchie (jamais au-dessus du bot ni de l'acteur). */
+export async function moveRole(ctx: ServiceContext, actor: Actor, roleId: string, position: number) {
+  await requirePermission(ctx, actor, 'role.manage', { targetId: roleId });
+  const role = (await ctx.gateway.listRoles()).find((r) => r.id === roleId);
+  if (!role) throw new NotFoundError('Rôle introuvable.');
+  if (role.managed) throw new ValidationError('Ce rôle est géré par une intégration.');
+  await assertBelowBot(ctx, actor, role.position);
+  await assertBelowBot(ctx, actor, position);
+  if (position === role.position) return role;
+  const moved = await ctx.gateway.setRolePosition(roleId, position, `Déplacé par ${actor.discordUserId}`);
+  await audit(ctx, { actor, action: 'role.move', targetId: roleId, before: { position: role.position }, after: { position: moved.position } });
+  return moved;
 }
 
 // ---------- rôles automatiques à l'arrivée ----------
