@@ -3,6 +3,7 @@ import { Events, type Client } from 'discord.js';
 import { registerActivityEvents } from './activity';
 import { registerAutocomplete } from './autocomplete';
 import { registerAutomodEvents } from './automod';
+import { registerReportEvents } from './reports';
 import { registerSecurityEvents } from './security';
 import { registerTicketEvents } from './tickets';
 import { registerWelcomeEvents } from './welcome';
@@ -38,6 +39,7 @@ export function registerDiscordEvents(deps: EventDeps): void {
   registerAutomodEvents(client, services);
   registerSecurityEvents(client, services);
   registerTicketEvents(client, services);
+  registerReportEvents(client, services);
   registerWelcomeEvents(client, services);
   registerRolePanelComponents(client, services);
   registerPollComponents(client, services);

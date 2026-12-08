@@ -1,5 +1,5 @@
 import {
-  attachToCase, communityAnalytics, closeCase, getOverview, getSanctionHistory, globalSearch, listCases, listNotifications, markNotificationsSeen, listSanctions, moderationInsights, sendWeeklyReportNow, openCase, revertSanction,
+  attachToCase, communityAnalytics, closeCase, getOverview, getSanctionHistory, globalSearch, listCases, listNotifications, markNotificationsSeen, listReports, listSanctions, moderationInsights, resolveReport, sendWeeklyReportNow, openCase, revertSanction,
 } from '@arasaka/core';
 import { caseBodySchema, revertBodySchema, sanctionQuerySchema } from '@arasaka/shared';
 import type { FastifyInstance } from 'fastify';
@@ -24,6 +24,15 @@ export function registerSanctionRoutes(app: FastifyInstance, deps: ApiDeps): voi
     return { ok: true };
   });
 
+  app.get('/api/v1/reports', { preHandler: guard }, (req) => {
+    const { status } = z.object({ status: z.enum(['open', 'handled', 'dismissed']).optional() }).parse(req.query);
+    return listReports(ctx, req.auth!.actor, { status });
+  });
+  app.post<{ Params: { id: string } }>('/api/v1/reports/:id/resolve', { preHandler: guard }, async (req) => {
+    const body = z.object({ status: z.enum(['handled', 'dismissed']), resolution: z.string().max(500).optional() }).parse(req.body);
+    await resolveReport(ctx, req.auth!.actor, req.params.id, body);
+    return { ok: true };
+  });
   app.post('/api/v1/reports/weekly/send', { preHandler: guard }, async (req) => {
     await sendWeeklyReportNow(ctx, req.auth!.actor);
     return { ok: true };

@@ -10,6 +10,7 @@ export interface EventMap {
   'member.left': { userId: string; username: string };
   'security.alert': { kind: string; level: string; summary: string };
   'ticket.updated': { ticketId: string; status: string };
+  'report.updated': { reportId: string; status: string };
   'bot.status': { online: boolean; pingMs?: number };
 }
 
@@ -31,5 +32,6 @@ export const EVENT_PERMISSIONS: Record<EventType, PermissionKey | null> = {
   'member.left': 'member.view',
   'security.alert': 'security.read',
   'ticket.updated': 'ticket.read',
+  'report.updated': 'sanction.view',
   'bot.status': null,
 };

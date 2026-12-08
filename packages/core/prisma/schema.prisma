@@ -36,6 +36,7 @@ model GuildConfig {
   guildId       String   @id
   caseCounter   Int      @default(0)
   ticketCounter Int      @default(0)
+  reportCounter Int      @default(0)
   config        Json     @default("{}")
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
@@ -631,4 +632,26 @@ model AutomationEvent {
 
   @@index([guildId, userId, at])
   @@index([guildId, ruleId, at])
+}
+
+/// Signalement d'un membre ou d'un message par un membre du serveur. Aucun contenu de message n'est conservé : seulement des identifiants.
+model Report {
+  id          String    @id @default(cuid())
+  guildId     String
+  number      Int
+  reporterId  String
+  targetId    String
+  channelId   String?
+  messageId   String?
+  reason      String
+  status      String    @default("open")
+  handledBy   String?
+  handledAt   DateTime?
+  resolution  String?
+  createdAt   DateTime  @default(now())
+
+  @@unique([guildId, number])
+  @@index([guildId, status, createdAt])
+  @@index([guildId, reporterId, createdAt])
+  @@index([guildId, targetId])
 }

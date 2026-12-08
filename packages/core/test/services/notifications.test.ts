@@ -62,4 +62,12 @@ describe('notifications', () => {
     expect(res.items.map((i) => [i.kind, i.level]).sort()).toEqual([['system', 'critical'], ['system', 'warning']]);
     expect((await listNotifications(makeCtx(new Set<PermissionKey>(['ticket.read'])), actor)).items).toEqual([]);
   });
+  it('inclut les signalements ouverts pour sanction.view uniquement', async () => {
+    await db.prisma.report.createMany({ data: [
+      { guildId: 'g1', number: 1, reporterId: 'r', targetId: 't', reason: 'Insultes', createdAt: now },
+      { guildId: 'g1', number: 2, reporterId: 'r', targetId: 't2', reason: 'Spam', status: 'handled', createdAt: now },
+    ] });
+    expect((await listNotifications(makeCtx(new Set<PermissionKey>(['sanction.view'])), actor)).items.map((i) => i.title)).toEqual(['Signalement n°1 à examiner']);
+    expect((await listNotifications(makeCtx(new Set<PermissionKey>(['ticket.read'])), actor)).items).toEqual([]);
+  });
 });

@@ -1,9 +1,10 @@
 import { loadEnv } from '@arasaka/core';
 import { REST, Routes } from 'discord.js';
 import { buildRegistry } from '../discord/commands';
+import { reportMenusPayload } from '../discord/commands/reportMenus';
 
 const dryRun = process.argv.includes('--dry-run');
-const payload = buildRegistry().payload();
+const payload = [...buildRegistry().payload(), ...reportMenusPayload()];
 
 if (dryRun) {
   console.log(`${payload.length} commande(s) valides : ${payload.map((c) => `/${c.name}`).join(', ')}`);

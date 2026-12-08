@@ -4,7 +4,7 @@ import { detectAuditAnomalies } from './auditAnomalies';
 
 export interface NotificationItem {
   id: string;
-  kind: 'security' | 'ticket' | 'audit' | 'system';
+  kind: 'security' | 'ticket' | 'audit' | 'system' | 'report';
   level: 'info' | 'warning' | 'critical';
   title: string;
   detail: string;
@@ -66,6 +66,18 @@ export async function listNotifications(ctx: ServiceContext, actor: Actor): Prom
         id: `job:${j.id}`, kind: 'system', level: j.status === 'failed' ? 'critical' : 'warning',
         title: j.status === 'failed' ? `Tâche planifiée en échec · ${j.type}` : `Tâche planifiée en retard · ${j.type}`,
         detail: (j.lastError ?? 'La tâche n’a pas été exécutée à l’heure prévue.').slice(0, 200), href: '/settings', at: j.runAt, unread: !seenAt || j.runAt > seenAt,
+      });
+    }
+  }
+  if (grants.has('sanction.view')) {
+    const reports = await ctx.prisma.report.findMany({
+      where: { guildId: ctx.guildId, status: 'open' },
+      orderBy: { createdAt: 'desc' }, take: LIMIT, select: { id: true, number: true, reason: true, createdAt: true },
+    });
+    for (const r of reports) {
+      items.push({
+        id: `rep:${r.id}`, kind: 'report', level: 'warning', title: `Signalement n°${r.number} à examiner`,
+        detail: r.reason.slice(0, 120), href: '/reports', at: r.createdAt, unread: !seenAt || r.createdAt > seenAt,
       });
     }
   }
