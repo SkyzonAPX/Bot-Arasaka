@@ -4,7 +4,7 @@ import { detectAuditAnomalies } from './auditAnomalies';
 
 export interface NotificationItem {
   id: string;
-  kind: 'security' | 'ticket' | 'audit';
+  kind: 'security' | 'ticket' | 'audit' | 'system';
   level: 'info' | 'warning' | 'critical';
   title: string;
   detail: string;
@@ -45,6 +45,27 @@ export async function listNotifications(ctx: ServiceContext, actor: Actor): Prom
         id: `aud:${a.kind}:${a.actorId}`, kind: 'audit', level: 'warning',
         title: a.kind === 'staff_spike' ? 'Activité de modération inhabituelle' : 'Refus de permission répétés',
         detail: a.summary, href: '/audit', at: a.lastAt, unread: !seenAt || a.lastAt > seenAt,
+      });
+    }
+  }
+  if (grants.has('bot.settings')) {
+    // Fiabilité : tâches planifiées (levée de sanction, rôle temporaire…) définitivement en échec ou en retard anormal.
+    const now = ctx.now();
+    const jobs = await ctx.prisma.scheduledJob.findMany({
+      where: {
+        guildId: ctx.guildId,
+        OR: [
+          { status: 'failed', runAt: { gte: new Date(now.getTime() - 14 * DAY) } },
+          { status: 'pending', runAt: { lt: new Date(now.getTime() - 15 * 60_000), gte: new Date(now.getTime() - 14 * DAY) } },
+        ],
+      },
+      orderBy: { runAt: 'desc' }, take: 5, select: { id: true, type: true, status: true, lastError: true, runAt: true },
+    });
+    for (const j of jobs) {
+      items.push({
+        id: `job:${j.id}`, kind: 'system', level: j.status === 'failed' ? 'critical' : 'warning',
+        title: j.status === 'failed' ? `Tâche planifiée en échec · ${j.type}` : `Tâche planifiée en retard · ${j.type}`,
+        detail: (j.lastError ?? 'La tâche n’a pas été exécutée à l’heure prévue.').slice(0, 200), href: '/settings', at: j.runAt, unread: !seenAt || j.runAt > seenAt,
       });
     }
   }

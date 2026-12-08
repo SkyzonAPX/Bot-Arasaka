@@ -11,7 +11,7 @@ import { useRealtime } from '@/lib/realtime';
 import { cn } from '@/lib/utils';
 
 interface Notification {
-  id: string; kind: 'security' | 'ticket' | 'audit'; level: 'info' | 'warning' | 'critical';
+  id: string; kind: 'security' | 'ticket' | 'audit' | 'system'; level: 'info' | 'warning' | 'critical';
   title: string; detail: string; href: string; at: string; unread: boolean;
 }
 

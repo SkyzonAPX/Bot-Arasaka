@@ -51,4 +51,15 @@ describe('notifications', () => {
     const t = await listNotifications(makeCtx(new Set<PermissionKey>(['ticket.read'])), actor);
     expect(t.items.map((i) => i.kind)).toEqual(['ticket']);
   });
+  it('signale les tâches en échec ou en retard pour bot.settings uniquement, pas les tâches saines', async () => {
+    const at = (min: number) => new Date(now.getTime() - min * 60_000);
+    const job = (type: string, status: string, runAt: Date, lastError?: string) => db.prisma.scheduledJob.create({ data: { guildId: 'g1', type, status, runAt, lastError: lastError ?? null } });
+    await job('sanction.expire', 'failed', at(60), 'Discord indisponible');
+    await job('role.remove', 'pending', at(30));
+    await job('role.remove', 'pending', at(2)); // pas encore en retard
+    await job('poll.close', 'done', at(60));
+    const res = await listNotifications(makeCtx(new Set<PermissionKey>(['bot.settings'])), actor);
+    expect(res.items.map((i) => [i.kind, i.level]).sort()).toEqual([['system', 'critical'], ['system', 'warning']]);
+    expect((await listNotifications(makeCtx(new Set<PermissionKey>(['ticket.read'])), actor)).items).toEqual([]);
+  });
 });
