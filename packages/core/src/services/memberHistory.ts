@@ -1,6 +1,8 @@
 import type { Actor } from '../actor';
 import type { ServiceContext } from '../context';
 import { requirePermission } from './audit';
+import { loadModuleConfig } from './config';
+import { recordSensitiveRead } from './memberProfile';
 
 const DAY = 86_400_000;
 const lim = (n: number | undefined, def = 50) => Math.min(Math.max(n ?? def, 1), 100);
@@ -61,6 +63,37 @@ export async function listVoiceSessions(ctx: ServiceContext, actor: Actor, userI
     (t) => ctx.prisma.voiceSession.findMany({ where: { ...base, startedAt: t } }),
     (r) => r.startedAt,
   );
+}
+
+/**
+ * Messages conservés d'un membre (contenu inclus), du plus récent au plus ancien. Réservé à `log.read` ;
+ * n'existe que si la journalisation des messages est activée. Chaque consultation est tracée (`sensitive.read`).
+ */
+export async function listMemberMessages(ctx: ServiceContext, actor: Actor, userId: string, q: { before?: Date | undefined; limit?: number | undefined } = {}) {
+  await requirePermission(ctx, actor, 'log.read', { targetId: userId });
+  await recordSensitiveRead(ctx, actor, { kind: 'messages', targetId: userId });
+  const take = lim(q.limit);
+  const base = { guildId: ctx.guildId, authorId: userId };
+  const cfg = await loadModuleConfig(ctx, 'logging');
+  const page = await pageByTime(
+    take,
+    (n) => ctx.prisma.messageLog.findMany({ where: { ...base, ...(q.before ? { createdAt: { lt: q.before } } : {}) }, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: n }),
+    (t) => ctx.prisma.messageLog.findMany({ where: { ...base, createdAt: t } }),
+    (r) => r.createdAt,
+  );
+  return {
+    loggingEnabled: cfg.enabled && cfg.logMessages,
+    nextBefore: page.nextBefore,
+    items: page.items.map((m) => ({
+      id: m.id,
+      messageId: m.messageId,
+      channelId: m.channelId,
+      content: m.content,
+      edits: m.edits as { at: string; content: string }[],
+      createdAt: m.createdAt,
+      deletedAt: m.deletedAt,
+    })),
+  };
 }
 
 export async function listRoleChanges(ctx: ServiceContext, actor: Actor, userId: string, q: { before?: Date | undefined; limit?: number | undefined } = {}) {
