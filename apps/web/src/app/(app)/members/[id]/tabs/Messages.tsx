@@ -1,6 +1,10 @@
 'use client';
 
 import { MessageSquare } from 'lucide-react';
+import { useMemo } from 'react';
+import useSWRInfinite from 'swr/infinite';
+import { Button } from '@/components/ui/button';
+import { apiFetch } from '@/lib/api';
 import { EmptyState } from '@/components/EmptyState';
 import { StatCard } from '@/components/StatCard';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -11,7 +15,13 @@ import type { ActivitySummary, Analytics } from '@/lib/types';
 /** Messages enregistrés : métadonnées seulement (volumes, salons, horaires) — jamais le contenu. */
 export function Messages({ userId, channelNames }: { userId: string; channelNames: Record<string, string> }) {
   const { data: s } = useApi<ActivitySummary>(`/api/v1/members/${userId}/activity`);
-  const [from, to] = [new Date(Date.now() - 30 * 86_400_000).toISOString(), new Date().toISOString()];
+  // La période doit rester stable entre deux rendus : sinon la clé SWR change à chaque rendu
+  // (timestamp à la milliseconde) et la requête repart en boucle, d'où le chargement infini.
+  const [from, to] = useMemo(() => {
+    const end = new Date();
+    end.setMinutes(0, 0, 0);
+    return [new Date(end.getTime() - 30 * 86_400_000).toISOString(), end.toISOString()];
+  }, []);
   const { data: a } = useApi<Analytics>(`/api/v1/members/${userId}/analytics?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`);
   if (!s || !a) return <Skeleton className="h-40 w-full" />;
   if (s.messageCount === 0 && a.messages.total === 0) {
@@ -28,7 +38,62 @@ export function Messages({ userId, channelNames }: { userId: string; channelName
         <h3 className="text-sm font-medium">Salons les plus utilisés (30 jours)</h3>
         <ul className="space-y-1 text-sm">{a.messages.topChannels.map((c) => <li key={c.channelId}>#{channelNames[c.channelId] ?? c.channelId} — {c.count}</li>)}</ul>
       </section>
-      <p className="text-xs text-muted">Seuls les volumes et les horaires sont conservés : le contenu des messages n’est pas enregistré par cette fonction.</p>
+      <MessageList userId={userId} channelNames={channelNames} />
     </div>
+  );
+}
+
+interface StoredMessage { id: string; channelId: string; content: string; edits: { at: string; content: string }[]; createdAt: string; deletedAt: string | null }
+interface MessagePage { items: StoredMessage[]; nextBefore: string | null; loggingEnabled: boolean }
+
+/** Derniers messages conservés (contenu inclus) : réservé aux rôles autorisés, chaque consultation est tracée. */
+function MessageList({ userId, channelNames }: { userId: string; channelNames: Record<string, string> }) {
+  const { data, error, size, setSize, isLoading, isValidating } = useSWRInfinite<MessagePage>(
+    (index, prev: MessagePage | null) => {
+      if (prev && !prev.nextBefore) return null;
+      const p = new URLSearchParams({ limit: '30' });
+      if (prev?.nextBefore) p.set('before', prev.nextBefore);
+      return `/api/v1/members/${userId}/messages?${p}`;
+    },
+    (url: string) => apiFetch<MessagePage>(url),
+    { revalidateFirstPage: false, revalidateOnFocus: false },
+  );
+  if (error) return null; // droit `log.read` absent : la section n'est pas proposée
+  if (isLoading) return <Skeleton className="h-32 w-full" />;
+  const items = data?.flatMap((p) => p.items) ?? [];
+  const more = data?.at(-1)?.nextBefore;
+  return (
+    <section className="space-y-2">
+      <h3 className="text-sm font-medium">Messages conservés</h3>
+      {items.length === 0 ? (
+        <p className="text-sm text-muted">
+          {data?.[0]?.loggingEnabled === false ? 'La journalisation des messages est désactivée : aucun contenu n’est conservé.' : 'Aucun message conservé pour ce membre (les salons de tickets et exemptés ne sont pas enregistrés).'}
+        </p>
+      ) : (
+        <ul className="space-y-2">
+          {items.map((m) => (
+            <li key={m.id} className="rounded-md border border-border p-3 text-sm">
+              <div className="mb-1 flex flex-wrap gap-x-2 text-xs text-muted">
+                <span>#{channelNames[m.channelId] ?? m.channelId}</span>
+                <span>{formatDate(m.createdAt)}</span>
+                {m.edits.length > 0 && <span>modifié {m.edits.length}×</span>}
+                {m.deletedAt && <span className="text-danger">supprimé le {formatDate(m.deletedAt)}</span>}
+              </div>
+              <p className="whitespace-pre-wrap break-words">{m.content}</p>
+              {m.edits.length > 0 && (
+                <details className="mt-1 text-xs text-muted">
+                  <summary className="cursor-pointer">Versions précédentes</summary>
+                  <ul className="mt-1 space-y-1">
+                    {m.edits.map((e, i) => <li key={i} className="whitespace-pre-wrap break-words">{formatDate(e.at)} — {e.content}</li>)}
+                  </ul>
+                </details>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {more && <Button variant="secondary" disabled={isValidating} onClick={() => void setSize(size + 1)}>{isValidating ? 'Chargement…' : 'Charger plus'}</Button>}
+      <p className="text-xs text-muted">Consultation tracée dans le journal d’audit. Les messages sont purgés selon la durée de rétention configurée.</p>
+    </section>
   );
 }

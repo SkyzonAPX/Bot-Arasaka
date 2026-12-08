@@ -1,6 +1,6 @@
 import {
   addTag, assignCase, exportMembers, getEffectivePermissions, getMemberActivity, getMemberAnalytics, getTimeline,
-  listNicknameChanges, listRoleChanges, lookupMembers, listVoiceSessions, removeTag, replaceRoles, searchMembers, setMemberCategory,
+  listMemberMessages, listNicknameChanges, listRoleChanges, lookupMembers, listVoiceSessions, removeTag, replaceRoles, searchMembers, setMemberCategory,
   setTrustLevel, setWatchStatus,
 } from '@arasaka/core';
 import {
@@ -77,6 +77,7 @@ export function registerMemberProfileRoutes(app: FastifyInstance, deps: ApiDeps)
     return getMemberAnalytics(ctx, req.auth!.actor, req.params.id, { from, to, compareTo: compareFrom && compareTo ? { from: compareFrom, to: compareTo } : undefined });
   });
   app.get<P>('/api/v1/members/:id/activity', { preHandler: guard }, (req) => getMemberActivity(ctx, req.auth!.actor, req.params.id));
+  app.get<P>('/api/v1/members/:id/messages', { preHandler: guard }, (req) => listMemberMessages(ctx, req.auth!.actor, req.params.id, strip(beforeQuerySchema.parse(req.query))));
   app.get<P>('/api/v1/members/:id/voice', { preHandler: guard }, (req) => listVoiceSessions(ctx, req.auth!.actor, req.params.id, strip(beforeQuerySchema.parse(req.query))));
   app.get<P>('/api/v1/members/:id/roles-history', { preHandler: guard }, (req) => listRoleChanges(ctx, req.auth!.actor, req.params.id, strip(beforeQuerySchema.parse(req.query))));
   app.get<P>('/api/v1/members/:id/nicknames', { preHandler: guard }, (req) => listNicknameChanges(ctx, req.auth!.actor, req.params.id, strip(beforeQuerySchema.parse(req.query))));
