@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import { DataTable, type RowAction } from '@/components/DataTable';
 import { UserChip } from '@/components/UserChip';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { SOURCE_LABELS } from '@/lib/auditLabels';
 import { SANCTION_LABELS, STATUS_LABELS, formatDate } from '@/lib/format';
 import { useIdentities } from '@/lib/identities';
@@ -48,7 +49,7 @@ export function SanctionTable({ rows, loading, canRevert, onRevert, page, hideTa
       empty={{ icon: ShieldAlert, title: 'Aucune sanction', description: 'Aucune sanction ne correspond à ces critères.' }}
       columns={[
         { key: 'case', header: 'Cas', cell: (r) => <span className="font-mono text-muted">#{r.caseNumber}</span> },
-        { key: 'type', header: 'Type', cell: (r) => <span className="inline-flex items-center gap-1.5"><Ban className="h-3.5 w-3.5 text-faint" aria-hidden />{SANCTION_LABELS[r.type] ?? r.type}</span> },
+        { key: 'type', header: 'Type', cell: (r) => <span className="inline-flex items-center gap-1.5 whitespace-nowrap"><Ban className="h-3.5 w-3.5 text-faint" aria-hidden />{SANCTION_LABELS[r.type] ?? r.type}</span> },
         ...(hideTarget ? [] : [{ key: 'target', header: 'Membre', cell: (r: SanctionRow) => <UserChip id={r.targetId} identity={identities[r.targetId]} link /> }]),
         { key: 'reason', header: 'Motif', className: 'max-w-xs', cell: (r) => <span className="line-clamp-2">{r.reason ?? <span className="text-faint">Aucun motif</span>}</span> },
         { key: 'moderator', header: 'Modérateur', defaultHidden: true, cell: (r) => <UserChip id={r.moderatorId} identity={identities[r.moderatorId]} /> },
@@ -56,6 +57,7 @@ export function SanctionTable({ rows, loading, canRevert, onRevert, page, hideTa
         { key: 'date', header: 'Date', cell: (r) => <span className="whitespace-nowrap text-muted">{formatDate(r.createdAt)}</span> },
         { key: 'expires', header: 'Expire', defaultHidden: true, cell: (r) => <span className="whitespace-nowrap text-muted">{r.expiresAt ? formatDate(r.expiresAt) : '—'}</span> },
         { key: 'status', header: 'Statut', cell: (r) => <Badge tone={TONE[r.status as keyof typeof TONE] ?? 'neutral'}>{STATUS_LABELS[r.status] ?? r.status}</Badge> },
+        { key: 'revert', header: '', cell: (r) => (canRevert && r.status === 'ACTIVE' ? <Button size="sm" variant="ghost" onClick={() => onRevert(r)}>Annuler</Button> : null) },
       ]}
     />
   );

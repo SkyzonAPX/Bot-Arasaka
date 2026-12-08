@@ -1,17 +1,23 @@
 'use client';
 
-import { Bot } from 'lucide-react';
+import { Bot, FlaskConical, Plus, Trash2, Zap } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { DataTable } from '@/components/DataTable';
+import { PageHeader } from '@/components/PageHeader';
+import { Panel } from '@/components/Panel';
+import { UserChip } from '@/components/UserChip';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Select } from '@/components/ui/select';
+import { Switch } from '@/components/ui/switch';
 import { apiFetch } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { formatDate } from '@/lib/format';
 import { useApi } from '@/lib/hooks';
+import { useIdentities } from '@/lib/identities';
 import type { Page } from '@/lib/types';
 
 interface Rule { id: string; name: string; type: string; enabled: boolean; simulate: boolean; config: Record<string, unknown>; actions: { type: string }[] }
@@ -41,6 +47,7 @@ export default function AutomodPage() {
   const [type, setType] = useState('mentions');
   const [value, setValue] = useState('');
   const [deleting, setDeleting] = useState<Rule | null>(null);
+  const identities = useIdentities(hits?.items.map((h) => h.userId) ?? []);
 
   async function run(promise: Promise<unknown>, ok: string) {
     try {
@@ -66,34 +73,35 @@ export default function AutomodPage() {
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-display text-2xl font-semibold tracking-tight">Automodération</h1>
-        {cfg && (
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={cfg.automod.enabled} disabled={!canWrite} onChange={(e) => void run(apiFetch('/api/v1/config/automod', { method: 'PUT', body: { enabled: e.target.checked } }), 'Module mis à jour.')} />
-            Module activé
-          </label>
+      <PageHeader
+        title="Automodération"
+        description="Les nouvelles règles démarrent désactivées et en simulation : elles journalisent ce qu’elles feraient sans rien appliquer. Le staff n’est jamais sanctionné automatiquement."
+        actions={cfg && (
+          <span className="flex items-center gap-2 rounded-md border border-line bg-surface px-3 py-1.5 text-xs">
+            Module {cfg.automod.enabled ? 'activé' : 'désactivé'}
+            <Switch label="Activer le module d’automodération" checked={cfg.automod.enabled} disabled={!canWrite} onChange={(v) => void run(apiFetch('/api/v1/config/automod', { method: 'PUT', body: { enabled: v } }), 'Module mis à jour.')} />
+          </span>
         )}
-      </div>
-      <p className="max-w-2xl text-sm text-muted">Les nouvelles règles démarrent <strong>désactivées et en simulation</strong> : elles journalisent ce qu’elles feraient sans rien appliquer. Le staff n’est jamais sanctionné automatiquement.</p>
+      />
 
       {canWrite && (
-        <section className="space-y-2" aria-label="Nouvelle règle">
-          <h2 className="text-sm font-medium">Nouvelle règle</h2>
-          <div className="flex flex-wrap gap-2">
+        <Panel title="Nouvelle règle">
+          <form className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); if (name.trim()) void create(); }}>
             <Input className="max-w-48" placeholder="Nom" aria-label="Nom de la règle" value={name} onChange={(e) => setName(e.target.value)} />
-            <select aria-label="Type de règle" className="h-9 rounded-md border border-line bg-surface px-3 text-sm" value={type} onChange={(e) => { setType(e.target.value); setValue(''); }}>
+            <Select aria-label="Type de règle" value={type} onChange={(e) => { setType(e.target.value); setValue(''); }}>
               {Object.entries(rules?.labels ?? {}).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-            </select>
+            </Select>
             <Input className="max-w-sm" placeholder={MAIN_FIELD[type]?.label} aria-label="Paramètre principal" value={value} onChange={(e) => setValue(e.target.value)} />
-            <Button variant="primary" disabled={!name.trim()} onClick={() => void create()}>Créer</Button>
-          </div>
-        </section>
+            <Button type="submit" variant="primary" disabled={!name.trim()}><Plus className="h-4 w-4" aria-hidden />Créer en simulation</Button>
+          </form>
+        </Panel>
       )}
 
       <DataTable
         rows={rules?.rules}
         loading={!rules}
+        summary={rules ? `${rules.rules.length} règle${rules.rules.length > 1 ? 's' : ''}` : undefined}
+        rowActions={(r) => (canWrite ? [{ label: 'Supprimer la règle', icon: Trash2, danger: true, onSelect: () => setDeleting(r) }] : [])}
         rowKey={(r) => r.id}
         empty={{ icon: Bot, title: 'Aucune règle', description: 'Créez une première règle : elle démarrera en simulation.' }}
         columns={[
@@ -102,10 +110,9 @@ export default function AutomodPage() {
           { key: 'state', header: 'État', cell: (r) => (!r.enabled ? <Badge>Désactivée</Badge> : r.simulate ? <Badge tone="warning">Simulation</Badge> : <Badge tone="danger">Active</Badge>) },
           {
             key: 'ctl', header: '', cell: (r) => canWrite && (
-              <span className="flex justify-end gap-2">
-                <Button size="sm" onClick={() => void run(apiFetch(`/api/v1/automod/rules/${r.id}`, { method: 'PATCH', body: { enabled: !r.enabled } }), r.enabled ? 'Règle désactivée.' : 'Règle activée.')}>{r.enabled ? 'Désactiver' : 'Activer'}</Button>
-                <Button size="sm" onClick={() => void run(apiFetch(`/api/v1/automod/rules/${r.id}`, { method: 'PATCH', body: { simulate: !r.simulate } }), r.simulate ? 'Règle en mode réel.' : 'Règle en simulation.')}>{r.simulate ? 'Passer en réel' : 'Simulation'}</Button>
-                <Button size="sm" variant="ghost" onClick={() => setDeleting(r)}>Supprimer</Button>
+              <span className="flex items-center justify-end gap-3">
+                <Button size="sm" variant="ghost" onClick={() => void run(apiFetch(`/api/v1/automod/rules/${r.id}`, { method: 'PATCH', body: { simulate: !r.simulate } }), r.simulate ? 'Règle en mode réel.' : 'Règle en simulation.')}>{r.simulate ? <Zap className="h-3.5 w-3.5" aria-hidden /> : <FlaskConical className="h-3.5 w-3.5" aria-hidden />}{r.simulate ? 'Passer en réel' : 'Repasser en simulation'}</Button>
+                <Switch label={`${r.enabled ? 'Désactiver' : 'Activer'} la règle ${r.name}`} checked={r.enabled} onChange={() => void run(apiFetch(`/api/v1/automod/rules/${r.id}`, { method: 'PATCH', body: { enabled: !r.enabled } }), r.enabled ? 'Règle désactivée.' : 'Règle activée.')} />
               </span>
             ),
           },
@@ -113,16 +120,16 @@ export default function AutomodPage() {
       />
 
       <section className="space-y-2" aria-label="Détections récentes">
-        <h2 className="text-sm font-medium">Détections récentes</h2>
+        <h2 className="font-display text-[15px] font-medium">Détections récentes</h2>
         <DataTable
           rows={hits?.items}
           loading={!hits}
           rowKey={(h) => h.id}
           empty={{ icon: Bot, title: 'Aucune détection' }}
           columns={[
-            { key: 'date', header: 'Date', cell: (h) => formatDate(h.createdAt) },
+            { key: 'date', header: 'Date', cell: (h) => <span className="whitespace-nowrap text-muted">{formatDate(h.createdAt)}</span> },
             { key: 'rule', header: 'Règle', cell: (h) => h.ruleName },
-            { key: 'user', header: 'Membre', cell: (h) => <span className="font-mono text-xs">{h.userId}</span> },
+            { key: 'user', header: 'Membre', cell: (h) => <UserChip id={h.userId} identity={identities[h.userId]} link /> },
             { key: 'reason', header: 'Détail', cell: (h) => h.reason },
             { key: 'mode', header: 'Mode', cell: (h) => (h.simulated ? <Badge tone="warning">Simulation</Badge> : <Badge tone="danger">{h.actionsTaken.join(', ') || 'Aucune action'}</Badge>) },
           ]}

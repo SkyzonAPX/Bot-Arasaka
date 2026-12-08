@@ -8,6 +8,8 @@ import { SanctionTable } from '../src/components/SanctionTable';
 
 const apiFetch = vi.hoisted(() => vi.fn());
 vi.mock('../src/lib/api', () => ({ apiFetch }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock('../src/lib/identities', () => ({ useIdentities: () => ({}) }));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() } }));
 
 const base = { userId: 'u1', present: true, banned: false, timedOut: false, onDone: vi.fn() };

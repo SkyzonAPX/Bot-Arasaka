@@ -1,12 +1,15 @@
 'use client';
 
-import { ShieldCheck } from 'lucide-react';
+import { Lock, ShieldCheck, ShieldHalf, Siren } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { DataTable } from '@/components/DataTable';
+import { PageHeader } from '@/components/PageHeader';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Switch } from '@/components/ui/switch';
 import { apiFetch } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { formatDate } from '@/lib/format';
@@ -40,15 +43,29 @@ export default function SecurityPage() {
     }
   }
 
-  if (!data) return null;
+  if (!data) {
+    return (
+      <div className="space-y-6" aria-busy="true">
+        <PageHeader title="Anti-raid et sécurité" />
+        <div className="grid gap-4 md:grid-cols-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-32 rounded-xl" />)}</div>
+        <Skeleton className="h-48 rounded-xl" />
+      </div>
+    );
+  }
   const autoOn = cfg && (cfg.security.autoActions.joinBurstAction !== 'none' || cfg.security.autoActions.newAccountAction !== 'none');
   return (
     <div className="space-y-6">
-      <h1 className="font-display text-2xl font-semibold tracking-tight">Anti-raid et sécurité</h1>
+      <PageHeader title="Anti-raid et sécurité" description="Niveau de protection, surveillance des arrivées et verrouillage d’urgence du serveur." />
+      {data.lockdown && (
+        <div role="alert" className="flex items-center gap-3 rounded-xl border border-danger/40 bg-danger/10 px-4 py-3 text-sm animate-fade-in">
+          <Siren className="h-4 w-4 shrink-0 text-danger" aria-hidden />
+          <span>Le serveur est <strong>verrouillé</strong> depuis {formatDate(data.lockdown.at)} ({data.lockdown.channelCount} salons en lecture seule).</span>
+        </div>
+      )}
       <section className="grid gap-4 md:grid-cols-3">
         <div className="rounded-xl border border-line bg-surface p-4">
-          <p className="text-xs text-muted">Niveau de protection</p>
-          <p className="mt-1 text-lg font-semibold">{LEVEL_LABEL[data.level]}</p>
+          <p className="flex items-center gap-1.5 text-xs text-muted"><ShieldHalf className="h-3.5 w-3.5" aria-hidden />Niveau de protection</p>
+          <p className="mt-1 font-display text-xl font-semibold">{LEVEL_LABEL[data.level]}</p>
           {can('security.write') && data.level !== 'lockdown' && (
             <div className="mt-3 flex gap-2">
               {(['normal', 'enhanced'] as const).map((l) => (
@@ -58,16 +75,20 @@ export default function SecurityPage() {
           )}
         </div>
         <div className="rounded-xl border border-line bg-surface p-4">
-          <p className="text-xs text-muted">Module</p>
-          <p className="mt-1 text-lg font-semibold">{cfg?.security.enabled ? 'Surveillance active' : 'Désactivé'}</p>
+          <p className="flex items-center gap-1.5 text-xs text-muted"><ShieldCheck className="h-3.5 w-3.5" aria-hidden />Module</p>
+          <p className="mt-1 font-display text-xl font-semibold">{cfg?.security.enabled ? 'Surveillance active' : 'Désactivé'}</p>
           <p className="mt-1 text-xs text-muted">{autoOn ? 'Des actions automatiques sont activées.' : 'Alerte seulement : aucune action automatique.'}</p>
           {can('config.write') && cfg && (
-            <Button className="mt-3" size="sm" onClick={() => void run(apiFetch('/api/v1/config/security', { method: 'PUT', body: { enabled: !cfg.security.enabled } }), 'Module mis à jour.')}>{cfg.security.enabled ? 'Désactiver' : 'Activer'}</Button>
+            <div className="mt-3 flex items-center gap-2 text-xs text-muted">
+              <Switch label="Activer le module de sécurité" checked={cfg.security.enabled} onChange={(v) => void run(apiFetch('/api/v1/config/security', { method: 'PUT', body: { enabled: v } }), 'Module mis à jour.')} />
+              {cfg.security.enabled ? 'Activé' : 'Désactivé'}
+            </div>
           )}
         </div>
         <div className="rounded-xl border border-line bg-surface p-4">
-          <p className="text-xs text-muted">Verrouillage d’urgence</p>
-          <p className="mt-1 text-sm">{data.lockdown ? `Actif depuis ${formatDate(data.lockdown.at)} (${data.lockdown.channelCount} salons)` : 'Inactif'}</p>
+          <p className="flex items-center gap-1.5 text-xs text-muted"><Lock className="h-3.5 w-3.5" aria-hidden />Verrouillage d’urgence</p>
+          <p className="mt-1 font-display text-xl font-semibold">{data.lockdown ? 'Actif' : 'Inactif'}</p>
+          <p className="mt-1 text-xs text-muted">{data.lockdown ? `Actif depuis ${formatDate(data.lockdown.at)} (${data.lockdown.channelCount} salons)` : 'Tous les salons sont dans leur état normal.'}</p>
           {can('security.lockdown') && (
             <Button className="mt-3" size="sm" variant={data.lockdown ? 'secondary' : 'danger'} onClick={() => setConfirm(data.lockdown ? 'lift' : 'lockdown')}>{data.lockdown ? 'Lever le verrouillage' : 'Verrouiller le serveur'}</Button>
           )}
@@ -75,13 +96,13 @@ export default function SecurityPage() {
       </section>
 
       <section className="space-y-2" aria-label="Événements de sécurité">
-        <h2 className="text-sm font-medium">Événements de sécurité</h2>
+        <h2 className="font-display text-[15px] font-medium">Événements de sécurité</h2>
         <DataTable
           rows={data.events}
           rowKey={(e) => e.id}
           empty={{ icon: ShieldCheck, title: 'Aucun événement', description: 'Aucune activité suspecte détectée.' }}
           columns={[
-            { key: 'date', header: 'Date', cell: (e) => formatDate(e.createdAt) },
+            { key: 'date', header: 'Date', cell: (e) => <span className="whitespace-nowrap text-muted">{formatDate(e.createdAt)}</span> },
             { key: 'kind', header: 'Type', cell: (e) => <Badge tone={TONE[e.level as keyof typeof TONE] ?? 'neutral'}>{e.kind}</Badge> },
             { key: 'summary', header: 'Détail', cell: (e) => e.summary },
           ]}

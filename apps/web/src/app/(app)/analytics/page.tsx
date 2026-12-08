@@ -5,7 +5,9 @@ import { useState } from 'react';
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { EmptyState } from '@/components/EmptyState';
 import { PageHeader } from '@/components/PageHeader';
+import { Panel } from '@/components/Panel';
 import { StatCard } from '@/components/StatCard';
+import { Segmented } from '@/components/ui/segmented';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { csvCell, downloadText } from '@/lib/format';
@@ -25,17 +27,16 @@ interface Analytics {
 const WINDOWS = [7, 30, 90, 365];
 const WEEKDAYS = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'];
 const WEEKDAYS_LONG = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
-const axis = { fontSize: 11, fill: '#8a8e98' };
-const tip = { background: '#14161b', border: '1px solid #2a2d36' };
+const axis = { fontSize: 11, fill: '#5d5d66' };
+const tip = { background: '#18181b', border: '1px solid #26262b', borderRadius: 8, fontSize: 12 };
 
 const delta = (cur: number, prev: number) => ({ diff: cur - prev, pct: prev === 0 ? null : Math.round(((cur - prev) / prev) * 100) });
 
 function Chart({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="rounded-xl border border-line bg-surface p-4">
-      <h2 className="mb-3 text-sm font-medium">{title}</h2>
+    <Panel title={title}>
       <div className="h-52">{children}</div>
-    </section>
+    </Panel>
   );
 }
 
@@ -58,17 +59,13 @@ export default function AnalyticsPage() {
         description="Activité, croissance et pics d’affluence, comparés à la période précédente de même durée."
         actions={
           <>
-            <div className="flex gap-1" role="group" aria-label="Période">
-              {WINDOWS.map((w) => (
-                <button key={w} onClick={() => setDays(w)} aria-pressed={days === w} className={`rounded-md border px-3 py-1 text-xs ${days === w ? 'border-accent text-fg' : 'border-line text-muted hover:text-fg'}`}>{w} j</button>
-              ))}
-            </div>
-            <Button onClick={exportCsv} disabled={!data}><Download className="h-4 w-4" aria-hidden />CSV</Button>
+            <Segmented label="Période" value={String(days)} onChange={(v) => setDays(Number(v))} options={WINDOWS.map((w) => [String(w), `${w} j`] as const)} />
+            <Button size="sm" onClick={exportCsv} disabled={!data}><Download className="h-3.5 w-3.5" aria-hidden />Exporter en CSV</Button>
           </>
         }
       />
       {error && <p role="alert" className="text-sm text-danger">{error.message}</p>}
-      {!data && !error && <Skeleton className="h-40 w-full" />}
+      {!data && !error && <div className="space-y-4" aria-busy="true"><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">{[0, 1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-24 rounded-xl" />)}</div><Skeleton className="h-56 rounded-xl" /></div>}
       {data && (
         <>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
@@ -85,24 +82,33 @@ export default function AnalyticsPage() {
               {data.peak && <p className="text-sm text-muted">Pic d’activité : <span className="text-fg">{data.peak.hour} h UTC</span> et <span className="text-fg">le {WEEKDAYS_LONG[data.peak.weekday]}</span>.</p>}
               <div className="grid gap-4 lg:grid-cols-2">
                 <Chart title="Messages par jour">
-                  <ResponsiveContainer width="100%" height="100%"><AreaChart data={data.messagesByDay}><CartesianGrid strokeDasharray="3 3" stroke="#2a2d36" /><XAxis dataKey="day" tick={axis} /><YAxis allowDecimals={false} tick={axis} /><Tooltip contentStyle={tip} /><Area dataKey="count" name="Messages" stroke="#c8102e" fill="#c8102e33" /></AreaChart></ResponsiveContainer>
+                  <ResponsiveContainer width="100%" height="100%"><AreaChart data={data.messagesByDay}><CartesianGrid stroke="#1b1b1f" vertical={false} /><XAxis dataKey="day" tick={axis} /><YAxis allowDecimals={false} tick={axis} /><Tooltip contentStyle={tip} /><Area dataKey="count" name="Messages" stroke="#d6243f" fill="#d6243f33" /></AreaChart></ResponsiveContainer>
                 </Chart>
                 <Chart title="Nombre de membres">
                   {data.members.length === 0 ? <p className="py-16 text-center text-sm text-muted">Aucun instantané sur la période.</p> : (
-                    <ResponsiveContainer width="100%" height="100%"><AreaChart data={data.members}><CartesianGrid strokeDasharray="3 3" stroke="#2a2d36" /><XAxis dataKey="day" tick={axis} /><YAxis domain={['dataMin - 5', 'dataMax + 5']} allowDecimals={false} tick={axis} /><Tooltip contentStyle={tip} /><Area dataKey="memberCount" name="Membres" stroke="#38bdf8" fill="#38bdf833" /></AreaChart></ResponsiveContainer>
+                    <ResponsiveContainer width="100%" height="100%"><AreaChart data={data.members}><CartesianGrid stroke="#1b1b1f" vertical={false} /><XAxis dataKey="day" tick={axis} /><YAxis domain={['dataMin - 5', 'dataMax + 5']} allowDecimals={false} tick={axis} /><Tooltip contentStyle={tip} /><Area dataKey="memberCount" name="Membres" stroke="#38bdf8" fill="#38bdf833" /></AreaChart></ResponsiveContainer>
                   )}
                 </Chart>
                 <Chart title="Activité par heure (UTC)">
-                  <ResponsiveContainer width="100%" height="100%"><BarChart data={data.byHour.map((count, h) => ({ h: `${h}h`, count }))}><CartesianGrid strokeDasharray="3 3" stroke="#2a2d36" /><XAxis dataKey="h" tick={axis} interval={2} /><YAxis allowDecimals={false} tick={axis} /><Tooltip contentStyle={tip} /><Bar dataKey="count" name="Messages" fill="#c8102e" radius={[3, 3, 0, 0]} /></BarChart></ResponsiveContainer>
+                  <ResponsiveContainer width="100%" height="100%"><BarChart data={data.byHour.map((count, h) => ({ h: `${h}h`, count }))}><CartesianGrid stroke="#1b1b1f" vertical={false} /><XAxis dataKey="h" tick={axis} interval={2} /><YAxis allowDecimals={false} tick={axis} /><Tooltip contentStyle={tip} /><Bar dataKey="count" name="Messages" fill="#d6243f" radius={[3, 3, 0, 0]} /></BarChart></ResponsiveContainer>
                 </Chart>
                 <Chart title="Activité par jour de la semaine">
-                  <ResponsiveContainer width="100%" height="100%"><BarChart data={data.byWeekday.map((count, d) => ({ d: WEEKDAYS[d], count }))}><CartesianGrid strokeDasharray="3 3" stroke="#2a2d36" /><XAxis dataKey="d" tick={axis} /><YAxis allowDecimals={false} tick={axis} /><Tooltip contentStyle={tip} /><Bar dataKey="count" name="Messages" fill="#e0637a" radius={[3, 3, 0, 0]} /></BarChart></ResponsiveContainer>
+                  <ResponsiveContainer width="100%" height="100%"><BarChart data={data.byWeekday.map((count, d) => ({ d: WEEKDAYS[d], count }))}><CartesianGrid stroke="#1b1b1f" vertical={false} /><XAxis dataKey="d" tick={axis} /><YAxis allowDecimals={false} tick={axis} /><Tooltip contentStyle={tip} /><Bar dataKey="count" name="Messages" fill="#e0637a" radius={[3, 3, 0, 0]} /></BarChart></ResponsiveContainer>
                 </Chart>
               </div>
               <section className="space-y-2" aria-label="Salons les plus actifs">
-                <h2 className="text-sm font-medium">Salons les plus actifs</h2>
-                <ul className="divide-y divide-line rounded-xl border border-line">
-                  {data.topChannels.map((c) => <li key={c.channelId} className="flex items-center justify-between p-3 text-sm"><span>#{channelName(c.channelId)}</span><span className="tabular-nums text-muted">{c.count}</span></li>)}
+                <h2 className="font-display text-[15px] font-medium">Salons les plus actifs</h2>
+                <ul className="divide-y divide-line-soft overflow-hidden rounded-xl border border-line">
+                  {data.topChannels.map((c) => {
+                    const top = data.topChannels[0]?.count || 1;
+                    return (
+                      <li key={c.channelId} className="relative flex items-center justify-between px-4 py-2.5 text-[13px]">
+                        <span aria-hidden className="absolute inset-y-0 left-0 bg-accent/10" style={{ width: `${Math.round((c.count / top) * 100)}%` }} />
+                        <span className="relative">#{channelName(c.channelId)}</span>
+                        <span className="relative tabular-nums text-muted">{c.count}</span>
+                      </li>
+                    );
+                  })}
                 </ul>
               </section>
             </>

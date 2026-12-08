@@ -2,10 +2,17 @@
 
 import { LifeBuoy } from 'lucide-react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { DataTable } from '@/components/DataTable';
+import { PageHeader } from '@/components/PageHeader';
+import { Panel } from '@/components/Panel';
+import { UserChip } from '@/components/UserChip';
+import { Switch } from '@/components/ui/switch';
+import { Segmented } from '@/components/ui/segmented';
+import { Select } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -13,6 +20,7 @@ import { apiFetch } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { formatDate } from '@/lib/format';
 import { useApi, useRoleNames } from '@/lib/hooks';
+import { useIdentities } from '@/lib/identities';
 import { useRealtime } from '@/lib/realtime';
 
 interface Row { id: string; number: number; status: 'open' | 'closed'; categoryName: string; openerId: string; assigneeId: string | null; subject: string | null; createdAt: string; rating: number | null }
@@ -22,6 +30,7 @@ interface Cfg { tickets: { enabled: boolean; panelChannelId?: string | null } }
 
 export default function TicketsPage() {
   const { can } = useAuth();
+  const router = useRouter();
   const [status, setStatus] = useState<'' | 'open' | 'closed'>('open');
   const { data, mutate, isLoading } = useApi<{ items: Row[]; total: number }>(`/api/v1/tickets?pageSize=50${status ? `&status=${status}` : ''}`);
   const { data: cats, mutate: refreshCats } = useApi<{ categories: Category[] }>('/api/v1/ticket-categories');
@@ -32,6 +41,7 @@ export default function TicketsPage() {
   const [staffRole, setStaffRole] = useState('');
   const [panelChannel, setPanelChannel] = useState('');
   const [toDelete, setToDelete] = useState<Category | null>(null);
+  const identities = useIdentities(data?.items.flatMap((t) => [t.openerId, t.assigneeId]) ?? []);
   useRealtime(['ticket.updated'], () => void mutate());
 
   async function run(p: Promise<unknown>, ok: string) {
@@ -47,41 +57,42 @@ export default function TicketsPage() {
   const manage = can('ticket.manage');
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="font-display text-2xl font-semibold tracking-tight">Tickets et support</h1>
-        {manage && cfg && (
-          <Button size="sm" onClick={() => void run(apiFetch('/api/v1/config/tickets', { method: 'PUT', body: { enabled: !cfg.tickets.enabled } }), 'Module mis à jour.')}>
-            {cfg.tickets.enabled ? 'Désactiver le module' : 'Activer le module'}
-          </Button>
+      <PageHeader
+        title="Tickets et support"
+        description="Demandes d’aide ouvertes par les membres, catégories et panneau d’ouverture."
+        actions={manage && cfg && (
+          <span className="flex items-center gap-2 rounded-md border border-line bg-surface px-3 py-1.5 text-xs">
+            Module {cfg.tickets.enabled ? 'activé' : 'désactivé'}
+            <Switch label="Activer le module de tickets" checked={cfg.tickets.enabled} onChange={(v) => void run(apiFetch('/api/v1/config/tickets', { method: 'PUT', body: { enabled: v } }), 'Module mis à jour.')} />
+          </span>
         )}
-      </div>
+      />
 
       <section className="space-y-2" aria-label="Tickets">
-        <div className="flex gap-2">
-          {([['open', 'Ouverts'], ['closed', 'Fermés'], ['', 'Tous']] as const).map(([v, l]) => (
-            <Button key={v} size="sm" variant={status === v ? 'primary' : 'secondary'} onClick={() => setStatus(v)}>{l}</Button>
-          ))}
-        </div>
+        <Segmented label="Statut" value={status} onChange={(v) => setStatus(v as '' | 'open' | 'closed')} options={[['open', 'Ouverts'], ['closed', 'Fermés'], ['', 'Tous']]} />
         <DataTable
           rows={data?.items}
           loading={isLoading}
           rowKey={(t) => t.id}
+          storageKey="tickets"
+          summary={data ? `${data.total} ticket${data.total > 1 ? 's' : ''}` : undefined}
+          onRowClick={(t) => router.push(`/tickets/${t.id}`)}
           empty={{ icon: LifeBuoy, title: 'Aucun ticket', description: 'Aucun ticket ne correspond à ce filtre.' }}
           columns={[
-            { key: 'n', header: 'N°', cell: (t) => <Link className="text-[#f0707f] hover:underline" href={`/tickets/${t.id}`}>#{t.number}</Link> },
+            { key: 'n', header: 'N°', cell: (t) => <Link className="font-mono text-accent hover:underline" href={`/tickets/${t.id}`}>#{t.number}</Link> },
             { key: 'cat', header: 'Catégorie', cell: (t) => t.categoryName },
             { key: 'sub', header: 'Sujet', cell: (t) => t.subject ?? '—' },
-            { key: 'op', header: 'Auteur', cell: (t) => <code className="text-xs">{t.openerId}</code> },
+            { key: 'op', header: 'Auteur', cell: (t) => <UserChip id={t.openerId} identity={identities[t.openerId]} link /> },
+            { key: 'as', header: 'Responsable', defaultHidden: true, cell: (t) => (t.assigneeId ? <UserChip id={t.assigneeId} identity={identities[t.assigneeId]} /> : <span className="text-faint">Non assigné</span>) },
             { key: 'st', header: 'État', cell: (t) => <Badge tone={t.status === 'open' ? 'success' : 'neutral'}>{t.status === 'open' ? 'Ouvert' : 'Fermé'}</Badge> },
             { key: 'rt', header: 'Note', cell: (t) => (t.rating ? `${t.rating}/5` : '—') },
-            { key: 'd', header: 'Ouvert le', cell: (t) => formatDate(t.createdAt) },
+            { key: 'd', header: 'Ouvert le', cell: (t) => <span className="whitespace-nowrap text-muted">{formatDate(t.createdAt)}</span> },
           ]}
         />
       </section>
 
       {manage && (
-        <section className="space-y-3 rounded-xl border border-line bg-surface p-4" aria-label="Catégories">
-          <h2 className="text-sm font-medium">Catégories</h2>
+        <Panel title="Catégories" bodyClassName="space-y-4">
           <DataTable
             rows={cats?.categories}
             rowKey={(c) => c.id}
@@ -91,7 +102,7 @@ export default function TicketsPage() {
               { key: 'r', header: 'Rôles staff', cell: (c) => (c.staffRoleIds.length ? c.staffRoleIds.map((r) => roleNames[r] ?? r).join(', ') : 'Tout le staff') },
               { key: 'm', header: 'Max / membre', cell: (c) => c.maxOpenPerUser },
               { key: 'e', header: 'Active', cell: (c) => (
-                <Button size="sm" variant="secondary" onClick={() => void run(apiFetch(`/api/v1/ticket-categories/${c.id}`, { method: 'PATCH', body: { enabled: !c.enabled } }), 'Catégorie mise à jour.')}>{c.enabled ? 'Oui' : 'Non'}</Button>
+                <Switch label={`Catégorie ${c.name} active`} checked={c.enabled} onChange={() => void run(apiFetch(`/api/v1/ticket-categories/${c.id}`, { method: 'PATCH', body: { enabled: !c.enabled } }), 'Catégorie mise à jour.')} />
               ) },
               { key: 'x', header: '', cell: (c) => <Button size="sm" variant="danger" onClick={() => setToDelete(c)}>Supprimer</Button> },
             ]}
@@ -103,26 +114,26 @@ export default function TicketsPage() {
               void run(apiFetch('/api/v1/ticket-categories', { method: 'POST', body: { name, staffRoleIds: staffRole ? [staffRole] : [] } }), 'Catégorie créée.').then(() => setName(''));
             }}
           >
-            <label className="text-xs text-muted">Nom<Input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} required /></label>
+            <label className="text-xs text-muted">Nom<Input className="mt-1" value={name} onChange={(e) => setName(e.target.value)} maxLength={60} required /></label>
             <label className="text-xs text-muted">Rôle staff
-              <select className="h-9 rounded-md border border-line bg-surface px-2 text-sm" value={staffRole} onChange={(e) => setStaffRole(e.target.value)}>
+              <Select className="mt-1 block" value={staffRole} onChange={(e) => setStaffRole(e.target.value)}>
                 <option value="">Tout le staff</option>
                 {Object.entries(roleNames).map(([id, n]) => <option key={id} value={id}>{n}</option>)}
-              </select>
+              </Select>
             </label>
             <Button type="submit" size="sm">Ajouter</Button>
           </form>
 
           <div className="flex flex-wrap items-end gap-2 border-t border-line pt-3">
             <label className="text-xs text-muted">Salon du panneau
-              <select className="h-9 rounded-md border border-line bg-surface px-2 text-sm" value={panelChannel} onChange={(e) => setPanelChannel(e.target.value)}>
+              <Select className="mt-1 block" value={panelChannel} onChange={(e) => setPanelChannel(e.target.value)}>
                 <option value="">Choisir…</option>
                 {chans?.channels.filter((c) => c.type === 'text').map((c) => <option key={c.id} value={c.id}>#{c.name}</option>)}
-              </select>
+              </Select>
             </label>
             <Button size="sm" disabled={!panelChannel} onClick={() => void run(apiFetch('/api/v1/tickets/panel', { method: 'POST', body: { channelId: panelChannel } }), 'Panneau publié.')}>Publier le panneau</Button>
           </div>
-        </section>
+        </Panel>
       )}
 
       <ConfirmDialog

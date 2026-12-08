@@ -1,3 +1,4 @@
+import { Select } from '@/components/ui/select';
 import { ROLE_LABELS, assignableRoles } from '@/lib/roles';
 
 export interface AccessRoleSelectProps {
@@ -13,12 +14,12 @@ export function AccessRoleSelect({ myRole, value, onChange, current, disabled }:
   const options = assignableRoles(myRole);
   const all = current && !options.includes(current as never) ? [current, ...options] : options;
   return (
-    <select aria-label="Rôle" className="h-9 rounded-md border border-line bg-surface px-3 text-sm" value={value} disabled={disabled} onChange={(e) => onChange(e.target.value)}>
+    <Select aria-label="Rôle" value={value} disabled={disabled} onChange={(e) => onChange(e.target.value)}>
       {all.map((r) => (
         <option key={r} value={r} disabled={!options.includes(r as never)}>
           {ROLE_LABELS[r] ?? r}
         </option>
       ))}
-    </select>
+    </Select>
   );
 }

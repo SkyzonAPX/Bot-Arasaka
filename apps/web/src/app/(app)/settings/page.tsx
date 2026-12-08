@@ -2,14 +2,17 @@
 
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { Button } from '@/components/ui/button';
+import { PageHeader } from '@/components/PageHeader';
+import { ToggleRow } from '@/components/Form';
+import { Panel } from '@/components/Panel';
+import { Skeleton } from '@/components/ui/skeleton';
 import { apiFetch } from '@/lib/api';
 import { useApi } from '@/lib/hooks';
 
 export default function SettingsPage() {
   const { data, mutate } = useApi<{ bot: { enablePresence: boolean } }>('/api/v1/config');
   const [busy, setBusy] = useState(false);
-  if (!data) return null;
+  if (!data) return <div aria-busy="true" className="space-y-6"><PageHeader title="Paramètres du bot" /><Skeleton className="h-32 max-w-xl rounded-xl" /></div>;
 
   async function toggle(enabled: boolean) {
     setBusy(true);
@@ -26,18 +29,20 @@ export default function SettingsPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="font-display text-2xl font-semibold tracking-tight">Paramètres du bot</h1>
-      <section className="max-w-xl space-y-3 rounded-xl border border-line bg-surface p-5">
-        <h2 className="font-medium">Présence des membres</h2>
-        <p className="text-sm text-muted">
-          Affiche le statut en ligne des membres. Nécessite l’intent privilégié « Presence » dans le Developer Portal et
-          <code className="mx-1 rounded bg-elevated px-1">ENABLE_PRESENCE_INTENT=true</code> côté serveur, puis un redémarrage du bot.
-          Désactivé par défaut.
+      <PageHeader title="Paramètres du bot" description="Réglages du comportement du bot sur le serveur." />
+      <Panel title="Présence des membres" className="max-w-2xl" bodyClassName="space-y-4">
+        <ToggleRow
+          title="Afficher le statut en ligne des membres"
+          description="Désactivé par défaut."
+          checked={data.bot.enablePresence}
+          disabled={busy}
+          onChange={(v) => void toggle(v)}
+        />
+        <p className="rounded-lg bg-bg px-3 py-2.5 text-xs text-muted">
+          Nécessite l’intent privilégié « Presence » dans le Developer Portal et
+          <code className="mx-1 rounded bg-elevated px-1 font-mono">ENABLE_PRESENCE_INTENT=true</code> côté serveur, puis un redémarrage du bot.
         </p>
-        <Button disabled={busy} variant={data.bot.enablePresence ? 'secondary' : 'primary'} onClick={() => void toggle(!data.bot.enablePresence)}>
-          {data.bot.enablePresence ? 'Désactiver' : 'Activer'}
-        </Button>
-      </section>
+      </Panel>
     </div>
   );
 }

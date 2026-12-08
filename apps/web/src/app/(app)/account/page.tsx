@@ -1,6 +1,10 @@
 'use client';
 
 import { toast } from 'sonner';
+import { Laptop } from 'lucide-react';
+import { PageHeader } from '@/components/PageHeader';
+import { Panel } from '@/components/Panel';
+import { Avatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { apiFetch } from '@/lib/api';
@@ -27,17 +31,24 @@ export default function AccountPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="font-display text-2xl font-semibold tracking-tight">Mon compte</h1>
-      <section className="rounded-xl border border-line bg-surface p-5 text-sm">
-        <p className="font-medium">{me.user.globalName ?? me.user.username}</p>
-        <p className="mt-1 text-muted">Rôle interne : {me.role ? <Badge tone="accent">{ROLE_LABELS[me.role] ?? me.role}</Badge> : 'aucun'}</p>
-      </section>
+      <PageHeader title="Mon compte" description="Votre identité Discord et les appareils connectés au tableau de bord." />
+      <Panel className="max-w-2xl">
+        <div className="flex items-center gap-4">
+          <Avatar src={me.user.avatar ? `https://cdn.discordapp.com/avatars/${me.user.id}/${me.user.avatar}.png?size=128` : null} name={me.user.globalName ?? me.user.username} size="lg" />
+          <div className="min-w-0">
+            <p className="font-display text-lg font-semibold">{me.user.globalName ?? me.user.username}</p>
+            <p className="text-xs text-muted">@{me.user.username}</p>
+            <p className="mt-2 text-[13px] text-muted">Rôle interne : {me.role ? <Badge tone="accent">{ROLE_LABELS[me.role] ?? me.role}</Badge> : 'aucun'}</p>
+          </div>
+        </div>
+      </Panel>
       <section className="space-y-2" aria-label="Sessions">
-        <h2 className="text-sm font-medium">Sessions actives</h2>
-        <ul className="divide-y divide-line rounded-lg border border-line">
+        <h2 className="font-display text-[15px] font-medium">Sessions actives</h2>
+        <ul className="max-w-2xl divide-y divide-line-soft overflow-hidden rounded-xl border border-line">
           {(data ?? []).map((s) => (
-            <li key={s.id} className="flex items-center justify-between gap-4 px-4 py-3 text-sm">
-              <div className="min-w-0">
+            <li key={s.id} className="flex items-center justify-between gap-4 px-4 py-3 text-[13px]">
+              <Laptop className="h-4 w-4 shrink-0 text-faint" aria-hidden />
+              <div className="min-w-0 flex-1">
                 <p className="truncate">{s.userAgent ?? 'Navigateur inconnu'} {s.current && <Badge tone="success">Cette session</Badge>}</p>
                 <p className="text-xs text-muted">{s.ip ?? 'IP inconnue'} · dernière activité {formatDate(s.lastSeenAt)}</p>
               </div>

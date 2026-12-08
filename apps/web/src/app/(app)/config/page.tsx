@@ -2,8 +2,12 @@
 
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
+import { Field, ToggleRow } from '@/components/Form';
+import { PageHeader } from '@/components/PageHeader';
+import { Panel } from '@/components/Panel';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Select } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { apiFetch } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
@@ -41,7 +45,15 @@ export default function ConfigPage() {
     setDmLimit(String(data.moderation.dmPerHourPerModerator));
   }, [data]);
 
-  if (!logging || !data) return <Skeleton className="h-64 w-full" />;
+  if (!logging || !data) {
+    return (
+      <div className="space-y-6" aria-busy="true">
+        <PageHeader title="Configuration" />
+        <Skeleton className="h-56 w-full rounded-xl" />
+        <Skeleton className="h-96 w-full rounded-xl" />
+      </div>
+    );
+  }
   const textChannels = (chans?.channels ?? []).filter((c) => c.type === 'text');
 
   async function save(module: string, body: unknown) {
@@ -58,71 +70,68 @@ export default function ConfigPage() {
   }
 
   return (
-    <div className="space-y-8">
-      <h1 className="font-display text-2xl font-semibold tracking-tight">Configuration</h1>
-      {!canWrite && <p className="text-sm text-muted">Lecture seule : vous n’avez pas la permission de modifier la configuration.</p>}
+    <div className="space-y-6">
+      <PageHeader title="Configuration" description="Règles de modération, journalisation et rétention des données du serveur." />
+      {!canWrite && <p role="status" className="rounded-lg border border-line bg-surface px-4 py-2.5 text-[13px] text-muted">Lecture seule : vous n’avez pas la permission de modifier la configuration.</p>}
 
-      <section className="space-y-4 rounded-xl border border-line bg-surface p-5" aria-label="Modération">
-        <h2 className="font-medium">Modération</h2>
-        <label className="block text-sm">
-          <span className="text-muted">Expiration des avertissements (jours, vide = jamais)</span>
-          <Input className="mt-1 max-w-48" inputMode="numeric" value={warnDays} onChange={(e) => setWarnDays(e.target.value)} disabled={!canWrite} />
-        </label>
-        <label className="block text-sm">
-          <span className="text-muted">Messages privés par modérateur et par heure</span>
-          <Input className="mt-1 max-w-48" inputMode="numeric" value={dmLimit} onChange={(e) => setDmLimit(e.target.value)} disabled={!canWrite} />
-        </label>
+      <Panel title="Modération" bodyClassName="space-y-4">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Expiration des avertissements" hint="En jours. Vide : les avertissements n’expirent jamais.">
+            <Input className="max-w-48" inputMode="numeric" value={warnDays} onChange={(e) => setWarnDays(e.target.value)} disabled={!canWrite} />
+          </Field>
+          <Field label="Messages privés par modérateur" hint="Limite par heure, pour éviter l’envoi en masse.">
+            <Input className="max-w-48" inputMode="numeric" value={dmLimit} onChange={(e) => setDmLimit(e.target.value)} disabled={!canWrite} />
+          </Field>
+        </div>
         {canWrite && (
           <Button disabled={busy} variant="primary" onClick={() => void save('moderation', { warnExpiryDays: warnDays.trim() ? Number(warnDays) : null, dmPerHourPerModerator: Number(dmLimit) })}>
-            Enregistrer
+            Enregistrer la modération
           </Button>
         )}
-      </section>
+      </Panel>
 
-      <section className="space-y-4 rounded-xl border border-line bg-surface p-5" aria-label="Journalisation">
-        <h2 className="font-medium">Journalisation</h2>
-        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={logging.enabled} disabled={!canWrite} onChange={(e) => setLogging({ ...logging, enabled: e.target.checked })} />Journalisation activée</label>
-        <label className="flex items-start gap-2 text-sm">
-          <input type="checkbox" className="mt-1" checked={logging.logMessages} disabled={!canWrite} onChange={(e) => setLogging({ ...logging, logMessages: e.target.checked })} />
-          <span>Conserver le contenu des messages supprimés et modifiés<br /><span className="text-xs text-muted">Donnée sensible : désactivé par défaut, purgé selon la rétention.</span></span>
-        </label>
-        <label className="block text-sm">
-          <span className="text-muted">Rétention des journaux (jours)</span>
-          <Input className="mt-1 max-w-48" inputMode="numeric" value={logging.retentionDays} disabled={!canWrite} onChange={(e) => setLogging({ ...logging, retentionDays: Number(e.target.value) })} />
-        </label>
-        <label className="block text-sm">
-          <span className="text-muted">Rétention du contenu des messages (jours)</span>
-          <Input className="mt-1 max-w-48" inputMode="numeric" value={logging.messageRetentionDays} disabled={!canWrite} onChange={(e) => setLogging({ ...logging, messageRetentionDays: Number(e.target.value) })} />
-        </label>
-        {([['activityRetentionDays', 'Rétention de l’activité détaillée (jours) : messages, vocal, rôles, pseudonymes'], ['aggregateRetentionDays', 'Rétention des statistiques agrégées (jours)'], ['auditRetentionDays', 'Rétention du journal d’audit (jours) : exportez avant la purge si besoin']] as const).map(([k, label]) => (
-          <label key={k} className="block text-sm">
-            <span className="text-muted">{label}</span>
-            <Input className="mt-1 max-w-48" inputMode="numeric" value={logging[k]} disabled={!canWrite} onChange={(e) => setLogging({ ...logging, [k]: Number(e.target.value) })} />
-          </label>
-        ))}
-        <div className="grid gap-3 sm:grid-cols-2">
-          {Object.entries(CATEGORY_LABELS).map(([key, label]) => (
-            <label key={key} className="block text-sm">
-              <span className="text-muted">{label}</span>
-              <select
-                className="mt-1 h-9 w-full rounded-md border border-line bg-bg px-2"
-                disabled={!canWrite}
-                value={logging.channels[key] ?? ''}
-                onChange={(e) => {
-                  const channels = { ...logging.channels };
-                  if (e.target.value) channels[key] = e.target.value;
-                  else delete channels[key];
-                  setLogging({ ...logging, channels });
-                }}
-              >
-                <option value="">Base de données seulement</option>
-                {textChannels.map((c) => <option key={c.id} value={c.id}>#{c.name}</option>)}
-              </select>
-            </label>
+      <Panel title="Journalisation" bodyClassName="space-y-5">
+        <ToggleRow title="Journalisation activée" description="Enregistre les événements du serveur dans la base de données." checked={logging.enabled} disabled={!canWrite} onChange={(v) => setLogging({ ...logging, enabled: v })} />
+        <ToggleRow title="Conserver le contenu des messages supprimés et modifiés" description="Donnée sensible : désactivé par défaut, purgé selon la rétention." checked={logging.logMessages} disabled={!canWrite} onChange={(v) => setLogging({ ...logging, logMessages: v })} />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Rétention des journaux" hint="En jours.">
+            <Input className="max-w-48" inputMode="numeric" value={logging.retentionDays} disabled={!canWrite} onChange={(e) => setLogging({ ...logging, retentionDays: Number(e.target.value) })} />
+          </Field>
+          <Field label="Rétention du contenu des messages" hint="En jours.">
+            <Input className="max-w-48" inputMode="numeric" value={logging.messageRetentionDays} disabled={!canWrite} onChange={(e) => setLogging({ ...logging, messageRetentionDays: Number(e.target.value) })} />
+          </Field>
+          {([['activityRetentionDays', 'Rétention de l’activité détaillée', 'En jours : messages, vocal, rôles, pseudonymes.'], ['aggregateRetentionDays', 'Rétention des statistiques agrégées', 'En jours.'], ['auditRetentionDays', 'Rétention du journal d’audit', 'En jours. Exportez avant la purge si besoin.']] as const).map(([k, label, hint]) => (
+            <Field key={k} label={label} hint={hint}>
+              <Input className="max-w-48" inputMode="numeric" value={logging[k]} disabled={!canWrite} onChange={(e) => setLogging({ ...logging, [k]: Number(e.target.value) })} />
+            </Field>
           ))}
         </div>
-        {canWrite && <Button disabled={busy} variant="primary" onClick={() => void save('logging', logging)}>Enregistrer</Button>}
-      </section>
+        <div>
+          <h3 className="text-[13px] font-medium">Salons de journalisation</h3>
+          <p className="mt-0.5 text-xs text-muted">Choisissez où publier chaque catégorie d’événements, ou laissez en base de données seulement.</p>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {Object.entries(CATEGORY_LABELS).map(([key, label]) => (
+              <Field key={key} label={label}>
+                <Select
+                  className="w-full"
+                  disabled={!canWrite}
+                  value={logging.channels[key] ?? ''}
+                  onChange={(e) => {
+                    const channels = { ...logging.channels };
+                    if (e.target.value) channels[key] = e.target.value;
+                    else delete channels[key];
+                    setLogging({ ...logging, channels });
+                  }}
+                >
+                  <option value="">Base de données seulement</option>
+                  {textChannels.map((c) => <option key={c.id} value={c.id}>#{c.name}</option>)}
+                </Select>
+              </Field>
+            ))}
+          </div>
+        </div>
+        {canWrite && <Button disabled={busy} variant="primary" onClick={() => void save('logging', logging)}>Enregistrer la journalisation</Button>}
+      </Panel>
       <AutomationsSection config={data.automations} channels={textChannels} canWrite={canWrite && can('audit.settings')} onSave={(body) => save('automations', body)} busy={busy} />
     </div>
   );
