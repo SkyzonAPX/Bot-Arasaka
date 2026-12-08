@@ -83,6 +83,8 @@ export async function listMemberMessages(ctx: ServiceContext, actor: Actor, user
   );
   return {
     loggingEnabled: cfg.enabled && cfg.logMessages,
+    /** Détail pour expliquer à l'interface pourquoi rien n'est conservé (module coupé ou contenu non activé). */
+    logging: { enabled: cfg.enabled, logMessages: cfg.logMessages },
     nextBefore: page.nextBefore,
     items: page.items.map((m) => ({
       id: m.id,

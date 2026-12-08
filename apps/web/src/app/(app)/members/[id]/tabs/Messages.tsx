@@ -1,6 +1,7 @@
 'use client';
 
 import { MessageSquare } from 'lucide-react';
+import Link from 'next/link';
 import { useMemo } from 'react';
 import useSWRInfinite from 'swr/infinite';
 import { Button } from '@/components/ui/button';
@@ -44,7 +45,7 @@ export function Messages({ userId, channelNames }: { userId: string; channelName
 }
 
 interface StoredMessage { id: string; channelId: string; content: string; edits: { at: string; content: string }[]; createdAt: string; deletedAt: string | null }
-interface MessagePage { items: StoredMessage[]; nextBefore: string | null; loggingEnabled: boolean }
+interface MessagePage { items: StoredMessage[]; nextBefore: string | null; loggingEnabled: boolean; logging: { enabled: boolean; logMessages: boolean } }
 
 /** Derniers messages conservés (contenu inclus) : réservé aux rôles autorisés, chaque consultation est tracée. */
 function MessageList({ userId, channelNames }: { userId: string; channelNames: Record<string, string> }) {
@@ -56,7 +57,8 @@ function MessageList({ userId, channelNames }: { userId: string; channelNames: R
       return `/api/v1/members/${userId}/messages?${p}`;
     },
     (url: string) => apiFetch<MessagePage>(url),
-    { revalidateFirstPage: false, revalidateOnFocus: false },
+    // Toujours relire la première page : sinon un état « journalisation désactivée » resterait en cache après activation.
+    { revalidateOnMount: true, revalidateOnFocus: true },
   );
   if (error) return null; // droit `log.read` absent : la section n'est pas proposée
   if (isLoading) return <Skeleton className="h-32 w-full" />;
@@ -67,7 +69,9 @@ function MessageList({ userId, channelNames }: { userId: string; channelNames: R
       <h3 className="text-sm font-medium">Messages conservés</h3>
       {items.length === 0 ? (
         <p className="text-sm text-muted">
-          {data?.[0]?.loggingEnabled === false ? 'La journalisation des messages est désactivée : aucun contenu n’est conservé.' : 'Aucun message conservé pour ce membre (les salons de tickets et exemptés ne sont pas enregistrés).'}
+          {data?.[0]?.loggingEnabled === false
+            ? <>{data[0].logging.enabled ? 'Le contenu des messages n’est pas conservé' : 'La journalisation est désactivée'} : activez-le dans <Link href="/config" className="text-fg underline underline-offset-2">Configuration → Journalisation</Link> (puis « Enregistrer la journalisation »). Seuls les messages envoyés après l’activation sont conservés.</>
+            : 'Aucun message conservé pour ce membre pour l’instant (seuls les messages envoyés depuis l’activation sont enregistrés ; salons de tickets et salons exemptés exclus).'}
         </p>
       ) : (
         <ul className="space-y-2">
