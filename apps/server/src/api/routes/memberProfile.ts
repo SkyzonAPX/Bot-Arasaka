@@ -10,6 +10,7 @@ import {
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { requireSession } from '../auth/guard';
+import { EXPORT_LIMIT } from './limits';
 import type { ApiDeps } from '../types';
 
 const strip = <T extends object>(o: T) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as T;
@@ -30,7 +31,7 @@ export function registerMemberProfileRoutes(app: FastifyInstance, deps: ApiDeps)
     return { members: await lookupMembers(ctx, req.auth!.actor, ids.split(',').map((i) => i.trim()).filter(Boolean)) };
   });
 
-  app.get('/api/v1/members/export', { preHandler: guard }, async (req, reply) => {
+  app.get('/api/v1/members/export', { preHandler: guard, ...EXPORT_LIMIT }, async (req, reply) => {
     const { cursor: _c, limit: _l, withTotal: _w, ...filter } = memberListQuerySchema.parse(req.query);
     const out = await exportMembers(ctx, req.auth!.actor, strip(filter));
     return reply

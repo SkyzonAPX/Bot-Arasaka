@@ -9,6 +9,7 @@ import {
 } from '@arasaka/shared';
 import type { FastifyInstance } from 'fastify';
 import { requireSession } from '../auth/guard';
+import { BULK_LIMIT } from './limits';
 import type { ApiDeps } from '../types';
 
 const strip = <T extends object>(o: T) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as T;
@@ -25,7 +26,7 @@ export function registerMemberRoutes(app: FastifyInstance, deps: ApiDeps): void 
   app.post('/api/v1/members/bulk/prepare', { preHandler: guard }, (req) =>
     prepareBulk(ctx, actorOf(req), strip(bulkPrepareBodySchema.parse(req.body))),
   );
-  app.post('/api/v1/members/bulk/execute', { preHandler: guard }, (req) =>
+  app.post('/api/v1/members/bulk/execute', { preHandler: guard, ...BULK_LIMIT }, (req) =>
     executeBulk(ctx, actorOf(req), bulkExecuteBodySchema.parse(req.body).token),
   );
 

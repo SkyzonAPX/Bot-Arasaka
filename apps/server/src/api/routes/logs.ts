@@ -3,6 +3,7 @@ import { logExportQuerySchema, logQuerySchema, moduleParamSchema } from '@arasak
 import type { ModuleName } from '@arasaka/shared';
 import type { FastifyInstance } from 'fastify';
 import { requireSession } from '../auth/guard';
+import { EXPORT_LIMIT } from './limits';
 import type { ApiDeps } from '../types';
 
 const strip = <T extends object>(o: T) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as T;
@@ -16,7 +17,7 @@ export function registerLogRoutes(app: FastifyInstance, deps: ApiDeps): void {
     return searchLogs(ctx, req.auth!.actor, strip(filter), { page, pageSize });
   });
 
-  app.get('/api/v1/logs/export', { preHandler: guard }, async (req, reply) => {
+  app.get('/api/v1/logs/export', { preHandler: guard, ...EXPORT_LIMIT }, async (req, reply) => {
     const { format, ...filter } = logExportQuerySchema.parse(req.query);
     const out = await exportLogs(ctx, req.auth!.actor, strip(filter), format);
     return reply
@@ -28,7 +29,7 @@ export function registerLogRoutes(app: FastifyInstance, deps: ApiDeps): void {
 
   app.get('/api/v1/config', { preHandler: guard }, (req) => getConfig(ctx, req.auth!.actor));
 
-  app.get('/api/v1/config/export', { preHandler: guard }, async (req, reply) => {
+  app.get('/api/v1/config/export', { preHandler: guard, ...EXPORT_LIMIT }, async (req, reply) => {
     const bundle = await exportConfig(ctx, req.auth!.actor);
     return reply
       .header('content-type', 'application/json; charset=utf-8')
@@ -36,7 +37,7 @@ export function registerLogRoutes(app: FastifyInstance, deps: ApiDeps): void {
       .header('x-content-type-options', 'nosniff')
       .send(JSON.stringify(bundle, null, 2));
   });
-  app.post('/api/v1/config/import', { preHandler: guard }, (req) => {
+  app.post('/api/v1/config/import', { preHandler: guard, ...EXPORT_LIMIT }, (req) => {
     const body = (req.body ?? {}) as { bundle?: unknown; dryRun?: unknown };
     return importConfig(ctx, req.auth!.actor, body.bundle, { dryRun: body.dryRun === true });
   });

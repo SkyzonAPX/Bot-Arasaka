@@ -2,6 +2,7 @@ import { compareStaff, exportAudit, exportExpiredAudit, getAuditEntry, listAutom
 import { auditExportQuerySchema, auditQuerySchema, automationEventsQuerySchema, staffQuerySchema } from '@arasaka/shared';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import { requireSession } from '../auth/guard';
+import { EXPORT_LIMIT } from './limits';
 import type { ApiDeps } from '../types';
 
 const strip = <T extends object>(o: T) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as T;
@@ -20,11 +21,11 @@ export function registerAuditRoutes(app: FastifyInstance, deps: ApiDeps): void {
   const { ctx } = deps;
 
   app.get('/api/v1/audit', { preHandler: guard }, (req) => searchAudit(ctx, req.auth!.actor, strip(auditQuerySchema.parse(req.query))));
-  app.get('/api/v1/audit/export', { preHandler: guard }, async (req, reply) => {
+  app.get('/api/v1/audit/export', { preHandler: guard, ...EXPORT_LIMIT }, async (req, reply) => {
     const { format, ...filter } = auditExportQuerySchema.parse(req.query);
     return download(reply, await exportAudit(ctx, req.auth!.actor, strip(filter), format));
   });
-  app.get('/api/v1/audit/export-expired', { preHandler: guard }, async (req, reply) => download(reply, await exportExpiredAudit(ctx, req.auth!.actor)));
+  app.get('/api/v1/audit/export-expired', { preHandler: guard, ...EXPORT_LIMIT }, async (req, reply) => download(reply, await exportExpiredAudit(ctx, req.auth!.actor)));
   app.get<{ Params: { id: string } }>('/api/v1/audit/:id', { preHandler: guard }, (req) => getAuditEntry(ctx, req.auth!.actor, req.params.id));
 
   const range = (q: ReturnType<typeof staffQuerySchema.parse>) => {
