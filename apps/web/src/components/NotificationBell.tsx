@@ -11,7 +11,7 @@ import { useRealtime } from '@/lib/realtime';
 import { cn } from '@/lib/utils';
 
 interface Notification {
-  id: string; kind: 'security' | 'ticket'; level: 'info' | 'warning' | 'critical';
+  id: string; kind: 'security' | 'ticket' | 'audit'; level: 'info' | 'warning' | 'critical';
   title: string; detail: string; href: string; at: string; unread: boolean;
 }
 
@@ -42,7 +42,7 @@ export function NotificationBell() {
           data.items.map((n) => (
             <DropdownMenuItem key={n.id} asChild>
               <Link href={n.href} className="items-start gap-2">
-                {n.kind === 'security' ? <ShieldAlert className={cn('mt-0.5 h-4 w-4 shrink-0', n.level === 'critical' ? 'text-danger' : 'text-warning')} aria-hidden /> : <LifeBuoy className="mt-0.5 h-4 w-4 shrink-0 text-muted" aria-hidden />}
+                {n.kind !== 'ticket' ? <ShieldAlert className={cn('mt-0.5 h-4 w-4 shrink-0', n.level === 'critical' ? 'text-danger' : 'text-warning')} aria-hidden /> : <LifeBuoy className="mt-0.5 h-4 w-4 shrink-0 text-muted" aria-hidden />}
                 <span className="min-w-0">
                   <span className={cn('block truncate text-[13px]', n.unread ? 'font-medium text-fg' : 'text-muted')}>{n.title}</span>
                   <span className="block truncate text-xs text-muted">{n.detail}</span>

@@ -1,9 +1,10 @@
 import type { Actor } from '../actor';
 import type { ServiceContext } from '../context';
+import { detectAuditAnomalies } from './auditAnomalies';
 
 export interface NotificationItem {
   id: string;
-  kind: 'security' | 'ticket';
+  kind: 'security' | 'ticket' | 'audit';
   level: 'info' | 'warning' | 'critical';
   title: string;
   detail: string;
@@ -35,6 +36,15 @@ export async function listNotifications(ctx: ServiceContext, actor: Actor): Prom
       items.push({
         id: `sec:${e.id}`, kind: 'security', level: e.level === 'critical' ? 'critical' : 'warning',
         title: `Alerte sécurité · ${e.kind}`, detail: e.summary, href: '/security', at: e.createdAt, unread: !seenAt || e.createdAt > seenAt,
+      });
+    }
+  }
+  if (grants.has('audit.read')) {
+    for (const a of await detectAuditAnomalies(ctx)) {
+      items.push({
+        id: `aud:${a.kind}:${a.actorId}`, kind: 'audit', level: 'warning',
+        title: a.kind === 'staff_spike' ? 'Activité de modération inhabituelle' : 'Refus de permission répétés',
+        detail: a.summary, href: '/audit', at: a.lastAt, unread: !seenAt || a.lastAt > seenAt,
       });
     }
   }
